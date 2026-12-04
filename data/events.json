@@ -1,0 +1,133 @@
+[
+  {
+    "id": 1,
+    "title": "Symphony of Strings (Western Band)",
+    "category": "Music",
+    "type": "team",
+    "date": "2026-12-18",
+    "time": "09:30 AM - 12:30 PM",
+    "venue": "Father Lebeau Auditorium",
+    "team_size": "5-8 Members",
+    "description": "Showcase acoustic harmony, instrumental mastery, and vocal synchronization in this premier band competition.",
+    "rules": [
+      "Maximum performance time: 10 minutes (including setup).",
+      "Standard 5-piece drum kit provided; personal instruments must be tuned prior to stage entry.",
+      "No pre-recorded tracks or synthesizers allowed.",
+      "Judging criteria: Melody, synchronization, stage presence, and audience engagement."
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Nritya Natya (Classical Solo Dance)",
+    "category": "Dance",
+    "type": "individual",
+    "date": "2026-12-18",
+    "time": "10:00 AM - 01:00 PM",
+    "venue": "Open Air Jubilee Amphitheatre",
+    "team_size": "1 Participant",
+    "description": "Celebrate Indian classical dance traditions spanning Bharatanatyam, Kathak, Mohiniyattam, and Kuchipudi.",
+    "rules": [
+      "Duration: 5-7 minutes strictly.",
+      "Audio track must be submitted in MP3 format to the registration desk 1 hour prior to event.",
+      "Classical attire and authentic ornamentation mandatory.",
+      "Props allowed upon prior technical stage clearance."
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Choreo Clash (Western Group Dance)",
+    "category": "Dance",
+    "type": "team",
+    "date": "2026-12-19",
+    "time": "02:00 PM - 05:30 PM",
+    "venue": "Main College Quadrangle",
+    "team_size": "8-16 Members",
+    "description": "High-octane urban choreography, street hip-hop, locking, popping, and contemporary fusion routines.",
+    "rules": [
+      "Time limit: 8-10 minutes.",
+      "Any form of fire, hazardous powder, or water props is strictly prohibited.",
+      "Music tracks must be clear and checked during morning sound test.",
+      "Coordination, rhythm, uniformity, and originality command highest weightage."
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Battle of the Wits (Debate & Elocution)",
+    "category": "Literary",
+    "type": "individual",
+    "date": "2026-12-18",
+    "time": "11:30 AM - 02:00 PM",
+    "venue": "Sail Hall (Room 104)",
+    "team_size": "1 Participant",
+    "description": "Articulate, debate, and persuade on contemporary socio-technological and ethical dilemmas.",
+    "rules": [
+      "Prep time: 5 minutes after topic reveal; speech duration: 3 minutes.",
+      "Strictly parliamentary language and respectful discourse.",
+      "Judged on eloquence, logical reasoning, and rebuttal agility."
+    ]
+  },
+  {
+    "id": 5,
+    "title": "Street Play (Nukkad Natak)",
+    "category": "Theatre",
+    "type": "team",
+    "date": "2026-12-19",
+    "time": "10:00 AM - 01:00 PM",
+    "venue": "College Bell Tower Circle",
+    "team_size": "10-15 Members",
+    "description": "Vibrant street theatre championing social themes, grassroots awareness, and satirical commentary.",
+    "rules": [
+      "Performance time: 12 minutes maximum.",
+      "Only live percussion (dholak, dafli, manjira) allowed; no microphones or sound systems.",
+      "Vulgarity or offensive political slurs will result in instant disqualification."
+    ]
+  },
+  {
+    "id": 6,
+    "title": "Digital Canvas (Live Matte & Concept Art)",
+    "category": "Fine Arts",
+    "type": "individual",
+    "date": "2026-12-18",
+    "time": "01:30 PM - 04:30 PM",
+    "venue": "MCA Media Lab (Block B)",
+    "team_size": "1 Participant",
+    "description": "Speed concept painting, digital character illustration, or architectural matte design.",
+    "rules": [
+      "Duration: 2.5 hours.",
+      "Drawing tablets permitted; blank canvas verified before commencement.",
+      "Originality of concept and tonal lighting depth are primary scoring factors."
+    ]
+  },
+  {
+    "id": 7,
+    "title": "CineLens (Short Film & Ad Zap)",
+    "category": "Media",
+    "type": "team",
+    "date": "2026-12-19",
+    "time": "11:00 AM - 02:30 PM",
+    "venue": "AV Seminar Complex",
+    "team_size": "3-6 Members",
+    "description": "Screening of short cinematic stories and spontaneous on-the-spot thematic advertisement shoots.",
+    "rules": [
+      "Short film runtime: 3-5 minutes with credits.",
+      "All footage must be authentic student work produced for INDEP 2026.",
+      "Full HD 1080p MP4 format submission."
+    ]
+  },
+  {
+    "id": 8,
+    "title": "Voice of INDEP (Solo Singing - Eastern & Western)",
+    "category": "Music",
+    "type": "individual",
+    "date": "2026-12-19",
+    "time": "09:30 AM - 12:30 PM",
+    "venue": "Father Lebeau Auditorium",
+    "team_size": "1 Participant",
+    "description": "Solo vocal competition celebrating pitch accuracy, vocal range, and expressive soul.",
+    "rules": [
+      "Time limit: 4 minutes.",
+      "One acoustic accompaniment instrument or one karaoke backing track allowed.",
+      "Pitch, diction, dynamic control, and presentation assessed by grand jury."
+    ]
+  }
+]

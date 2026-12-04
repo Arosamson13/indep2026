@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organiser Monitor | INDEP 2026 - St. Joseph's College</title>
+  <link rel="icon" type="image/png" href="Img/logo-optimized.png">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261203c">
+</head>
+<body class="portal-body">
+
+  <aside class="portal-sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <img src="Img/logo-optimized.png" alt="SJC Crest" class="sidebar-logo-img" width="44" height="62">
+        <div class="sidebar-brand-text">
+          <h2>INDEP 2026</h2>
+          <span>Organiser (View Only)</span>
+        </div>
+      </div>
+
+      <ul class="sidebar-nav-menu">
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link active" data-target="mod-org-summary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            Summary
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-org-registrations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            Registration Details
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-org-submissions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            Submissions
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-org-attendance">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            Attendance View
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-sidebar-logout" onclick="organiserLogout()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <main class="portal-main">
+    <header class="portal-topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="status-pill approved" style="font-size:0.78rem;">Read-Only Monitor</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-user-badge">
+          <div class="topbar-avatar-badge" style="background: linear-gradient(135deg, #1A64F0, #7C3AED);">OR</div>
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 700; color: #0A1C3E;" id="orgUserName">Organiser</div>
+            <div style="font-size: 0.72rem; color: #5E718D;">View-Only Access</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="portal-content-area">
+
+      <!-- MODULE 1: SUMMARY -->
+      <section class="portal-module-view active" id="mod-org-summary">
+        <div style="margin-bottom: 22px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Festival Summary</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;">Live read-only overview of events, registrations, submissions, and attendance.</p>
+        </div>
+
+        <div class="ref-metrics-grid">
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgStatRegs">0</div>
+            <div class="ref-metric-label">Total Registrations</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgStatEvents">0</div>
+            <div class="ref-metric-label">Events</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgStatSubs">0</div>
+            <div class="ref-metric-label">Submissions</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgStatAttd">0</div>
+            <div class="ref-metric-label">Attendance Check-Ins</div>
+          </div>
+        </div>
+
+        <div class="portal-table-card" style="margin-top: 22px;">
+          <div class="portal-table-head">
+            <h3 class="ref-panel-title">Event-wise Summary</h3>
+          </div>
+          <table class="portal-data-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Category &amp; Type</th>
+                <th>Schedule &amp; Venue</th>
+                <th>Registrations</th>
+                <th>Submissions</th>
+              </tr>
+            </thead>
+            <tbody id="orgSummaryTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- MODULE 2: REGISTRATION DETAILS (VIEW ONLY) -->
+      <section class="portal-module-view" id="mod-org-registrations">
+        <div style="margin-bottom: 18px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Registration Details</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;">Read-only list of department registrations, lot numbers, and participants.</p>
+        </div>
+
+        <div style="background: #FFFFFF; border: 1px solid #E2ECF8; border-radius: 18px; padding: 14px 18px; margin-bottom: 18px; display: flex; gap: 12px; flex-wrap: wrap;">
+          <input type="text" id="orgRegSearch" class="form-input-text" style="flex: 1; min-width: 180px;" oninput="renderOrgRegistrations()">
+          <select id="orgRegEventFilter" class="ref-select-pill" onchange="renderOrgRegistrations()">
+            <option value="all">All Events</option>
+          </select>
+          <select id="orgRegDeptFilter" class="ref-select-pill" onchange="renderOrgRegistrations()">
+            <option value="all">All Teams</option>
+          </select>
+        </div>
+
+        <div class="portal-table-card">
+          <table class="portal-data-table">
+            <thead>
+              <tr>
+                <th>Reg ID</th>
+                <th>Event &amp; Lot</th>
+                <th>Team / Department</th>
+                <th>Participant / Team</th>
+                <th>Status</th>
+                <th>View</th>
+              </tr>
+            </thead>
+            <tbody id="orgRegsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- MODULE 3: SUBMISSIONS (VIEW ONLY) -->
+      <section class="portal-module-view" id="mod-org-submissions">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Submissions</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Read-only preview of uploaded PDFs, audio/video files, and URLs.</p>
+          </div>
+          <select id="orgSubEventFilter" class="ref-select-pill" onchange="renderOrgSubmissions()">
+            <option value="all">All Events</option>
+          </select>
+        </div>
+
+        <div class="portal-table-card">
+          <table class="portal-data-table">
+            <thead>
+              <tr>
+                <th>File / URL</th>
+                <th>Event</th>
+                <th>Team / Department</th>
+                <th>Version &amp; Date</th>
+                <th>Status</th>
+                <th>View</th>
+              </tr>
+            </thead>
+            <tbody id="orgSubsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- MODULE 4: ATTENDANCE VIEW (VIEW ONLY) -->
+      <section class="portal-module-view" id="mod-org-attendance">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Attendance View</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Read-only check-in log across all event desks.</p>
+          </div>
+          <select id="orgAttdEventFilter" class="ref-select-pill" onchange="renderOrgAttendance()">
+            <option value="all">All Events</option>
+          </select>
+        </div>
+
+        <div class="portal-table-card">
+          <table class="portal-data-table">
+            <thead>
+              <tr>
+                <th>Participant</th>
+                <th>Roll No</th>
+                <th>Event</th>
+                <th>Team / Department</th>
+                <th>Checked In At</th>
+                <th>Operator / Desk</th>
+              </tr>
+            </thead>
+            <tbody id="orgAttdTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="assets/js/data-store.js?v=20261203c"></script>
+  <script src="assets/js/portal-ui.js?v=20261203c"></script>
+  <script src="assets/js/organiser-portal.js?v=20261203c"></script>
+  <script>
+    async function organiserLogout() {
+      const ok = await IndepUI.confirm({
+        title: 'Logout Confirmation',
+        message: 'Are you sure you want to log out of the Organiser Monitor?',
+        confirmText: 'Logout',
+        danger: true
+      });
+      if (ok) {
+        const u = IndepDataEngine.getCurrentUser();
+        IndepDataEngine.logActivity(`${u?.name || 'Organiser'} logged out`, 'auth', u?.name || 'Organiser', 'organiser');
+        IndepDataEngine.setCurrentUser(null);
+        window.location.href = 'login.html';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+Shift,Department Name,Code,Username,Default Password,Email
+Shift I,Department of Botany (Shift I),BOT,s1_botany,indep@2026,s1_botany@mail.sjctni.edu
+Shift I,Department of Chemistry (Shift I),CHE,s1_chemistry,indep@2026,s1_chemistry@mail.sjctni.edu
+Shift I,Department of Commerce (Shift I),COM1,s1_commerce,indep@2026,s1_commerce@mail.sjctni.edu
+Shift I,Department of Computer Science (Shift I),CS1,s1_cs,indep@2026,s1_cs@mail.sjctni.edu
+Shift I,Department of Economics (Shift I),ECO,s1_economics,indep@2026,s1_economics@mail.sjctni.edu
+Shift I,Department of English (Shift I),ENG1,s1_english,indep@2026,s1_english@mail.sjctni.edu
+Shift I,Department of HRM (Shift I),HRM,s1_hrm,indep@2026,s1_hrm@mail.sjctni.edu
+Shift I,Department of History (Shift I),HIS,s1_history,indep@2026,s1_history@mail.sjctni.edu
+Shift I,Department of Mathematics (Shift I),MAT1,s1_maths,indep@2026,s1_maths@mail.sjctni.edu
+Shift I,Department of Physics (Shift I),PHY1,s1_physics,indep@2026,s1_physics@mail.sjctni.edu
+Shift I,Department of Statistics (Shift I),STA,s1_statistics,indep@2026,s1_statistics@mail.sjctni.edu
+Shift I,Department of Tamil (Shift I),TAM,s1_tamil,indep@2026,s1_tamil@mail.sjctni.edu
+Shift II,Department of Artificial Intelligence (Shift II),AI,s2_ai,indep@2026,s2_ai@mail.sjctni.edu
+Shift II,Department of B.Voc SD & SA (Shift II),BVSD,s2_bvoc_sd,indep@2026,s2_bvoc_sd@mail.sjctni.edu
+Shift II,"Department of B.Voc Visom & Vis.com Tech & Phy. Edn (Shift II)",BVVC,s2_bvoc_viscom,indep@2026,s2_bvoc_viscom@mail.sjctni.edu
+Shift II,Department of Bio-Chemistry & Bio-Technology (Shift II),BIO,s2_biochem,indep@2026,s2_biochem@mail.sjctni.edu
+Shift II,Department of Business Administration (BBA) (Shift II),BBA,s2_bba,indep@2026,s2_bba@mail.sjctni.edu
+Shift II,Department of Business Analytics (Shift II),BA,s2_ba,indep@2026,s2_ba@mail.sjctni.edu
+Shift II,Department of Commerce (Shift II),COM2,s2_commerce,indep@2026,s2_commerce@mail.sjctni.edu
+Shift II,Department of Commerce CA (Shift II),CCA,s2_commerce_ca,indep@2026,s2_commerce_ca@mail.sjctni.edu
+Shift II,Department of Commerce Honours (Shift II),CHON,s2_commerce_hons,indep@2026,s2_commerce_hons@mail.sjctni.edu
+Shift II,Department of Computer Science (Shift II),CS2,s2_cs,indep@2026,s2_cs@mail.sjctni.edu
+Shift II,Department of Data Science (Shift II),DS,s2_ds,indep@2026,s2_ds@mail.sjctni.edu
+Shift II,Department of Electronics (Shift II),ELE,s2_electronics,indep@2026,s2_electronics@mail.sjctni.edu
+Shift II,Department of English (Shift II),ENG2,s2_english,indep@2026,s2_english@mail.sjctni.edu
+Shift II,Department of Information Technology (Shift II),IT,s2_it,indep@2026,s2_it@mail.sjctni.edu
+Shift II,Department of Mathematics (Shift II),MAT2,s2_maths,indep@2026,s2_maths@mail.sjctni.edu
+Shift II,Department of Physics (Shift II),PHY2,s2_physics,indep@2026,s2_physics@mail.sjctni.edu
+Shift II,Department of Psychology (Shift II),PSY,s2_psychology,indep@2026,s2_psychology@mail.sjctni.edu
+Shift II,Department of Strategic Finance (Shift II),SF,s2_sf,indep@2026,s2_sf@mail.sjctni.edu

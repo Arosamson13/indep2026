@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Department Portal | INDEP 2026 - St. Joseph's College</title>
+  <link rel="icon" type="image/png" href="Img/logo-optimized.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261204g">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261204g">
+</head>
+<body class="portal-layout">
+
+  <!-- =========================================================================
+       SIDEBAR NAVIGATION
+       ========================================================================= -->
+  <aside class="portal-sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <img src="Img/logo-optimized.png" alt="St. Joseph's College Crest" class="sidebar-logo-img">
+        <div class="sidebar-brand-text">
+          <h2>INDEP 2026</h2>
+          <span>Department Portal</span>
+        </div>
+      </div>
+
+      <ul class="sidebar-nav-menu">
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link active" data-target="mod-dept-dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Dashboard
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-dept-events">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            Events
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-dept-registrations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+            My Registrations
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-dept-reg-individual">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            Solo Registration
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-dept-reg-team">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            Team Registration
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-dept-submissions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            Submissions
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-dept-profile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            Department Profile
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-sidebar-logout" onclick="deptLogout()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       MAIN CANVAS & TOP BAR
+       ========================================================================= -->
+  <main class="portal-main">
+
+    <!-- Topbar matching mockup -->
+    <header class="portal-topbar">
+      <div class="topbar-search-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="deptGlobalSearch">
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Notification Bell -->
+        <div style="position: relative;">
+          <button class="notif-bell-btn" id="deptNotifBtn" title="Alerts & Announcements">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <span class="notif-badge-dot" id="deptNotifBadgeDot"></span>
+          </button>
+
+          <!-- Notification Dropdown -->
+          <div class="notif-dropdown-box" id="deptNotifDropdown">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #EDF3FA; padding-bottom: 8px;">
+              <strong style="color: #0A1C3E; font-size: 0.95rem;">Festival Alerts</strong>
+            </div>
+            <div id="deptNotifItemsContainer" style="display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto;">
+              <!-- Dynamic notifications -->
+            </div>
+          </div>
+        </div>
+
+        <!-- DS Avatar Badge -->
+        <div class="topbar-avatar-badge" title="Department Student Representative">DS</div>
+      </div>
+    </header>
+
+    <!-- Content Workspace -->
+    <div class="portal-content-area">
+
+      <!-- =====================================================================
+           MODULE 1: DEPARTMENT DASHBOARD (Exact Mockup Layout)
+           ===================================================================== -->
+      <section class="portal-module-view active" id="mod-dept-dashboard">
+        <!-- Dashboard Header & Register Students Button -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E; line-height: 1.1;">Department Dashboard</h1>
+            <p style="color: #5E718D; font-size: 0.95rem; margin-top: 4px;" id="deptWelcomeSubtitle">Welcome back, Department of Computer Science!</p>
+          </div>
+          <button class="btn btn-primary" onclick="document.querySelector('[data-target=mod-dept-reg-individual]').click()">
+            Register Students →
+          </button>
+        </div>
+
+        <!-- Announcement Marquee (Shown when announcements exist) -->
+        <div id="deptAnnouncementMarquee" style="display:none;background:linear-gradient(90deg,#092868,#1A64F0);color:#FFFFFF;border-radius:14px;padding:10px 16px;margin-bottom:18px;align-items:center;gap:12px;overflow:hidden;box-shadow:0 4px 14px rgba(26,100,240,0.2);">
+          <span style="background:rgba(255,255,255,0.2);padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:800;letter-spacing:0.04em;flex-shrink:0;">ANNOUNCEMENT</span>
+          <marquee id="deptAnnouncementMarqueeText" behavior="scroll" direction="left" scrollamount="5" style="font-size:0.88rem;font-weight:600;flex:1;"></marquee>
+        </div>
+
+        <!-- Hero Banner Card matching Mockup -->
+        <div class="dept-hero-banner">
+          <div class="dept-hero-content">
+            <div class="dept-hero-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M12 2L2 7h20L12 2z"></path></svg></div>
+            <div class="dept-hero-text">
+              <h3 id="deptBannerName">Computer Science</h3>
+              <p>Together for a Creative Campus!</p>
+            </div>
+          </div>
+          <!-- Silhouettes of cheering students -->
+          <div class="dept-hero-art">
+            <svg viewBox="0 0 320 80" style="width: 260px; height: 75px;">
+              <!-- Cheering students silhouette path -->
+              <path d="M 0 80 Q 20 60 30 45 Q 35 30 40 45 Q 45 60 55 50 Q 65 30 75 15 Q 80 5 85 20 Q 90 45 105 50 Q 120 35 125 25 Q 130 15 135 30 Q 140 50 155 45 Q 170 20 175 10 Q 180 0 185 15 Q 190 35 205 40 Q 220 25 230 15 Q 235 5 240 20 Q 250 45 265 50 Q 280 30 290 20 Q 295 10 300 25 Q 310 50 320 80 Z" fill="#1A64F0" opacity="0.65"/>
+              <circle cx="82" cy="8" r="7" fill="#1A64F0" opacity="0.65"/>
+              <circle cx="132" cy="12" r="6" fill="#1A64F0" opacity="0.65"/>
+              <circle cx="178" cy="6" r="7" fill="#1A64F0" opacity="0.65"/>
+              <circle cx="238" cy="8" r="6.5" fill="#1A64F0" opacity="0.65"/>
+              <circle cx="296" cy="10" r="6" fill="#1A64F0" opacity="0.65"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 4 Metric Cards -->
+        <div class="ref-metrics-grid">
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon pink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></div>
+            </div>
+            <div class="ref-metric-val" id="deptStatRegs">0</div>
+            <div class="ref-metric-label">Your Registrations</div>
+          </div>
+
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg></div>
+            </div>
+            <div class="ref-metric-val" id="deptStatEvents">0</div>
+            <div class="ref-metric-label">Your Events</div>
+          </div>
+
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+            </div>
+            <div class="ref-metric-val" id="deptStatApproved">0</div>
+            <div class="ref-metric-label">Approved</div>
+          </div>
+
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon purple"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+            </div>
+            <div class="ref-metric-val" id="deptStatPending">0</div>
+            <div class="ref-metric-label">Pending</div>
+          </div>
+        </div>
+
+        <!-- Department Readiness Summary Card -->
+        <div id="deptReadinessCard" class="ref-panel-box" style="margin-top: 18px; margin-bottom: 18px; padding: 16px 20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <div>
+              <h3 class="ref-panel-title" style="margin:0;">Department Readiness Summary</h3>
+              <p id="deptReadinessSummary" style="color:#5E718D;font-size:0.88rem;margin:3px 0 0;">Calculating registration &amp; submission readiness...</p>
+            </div>
+            <span id="deptRegLockBadge" class="status-pill approved">Registrations Open</span>
+          </div>
+          <div style="width:100%;height:10px;background:#E2ECF8;border-radius:999px;overflow:hidden;">
+            <div id="deptReadinessBar" style="width:0%;height:100%;background:linear-gradient(90deg,#1A64F0,#10B981);transition:width 0.3s ease;"></div>
+          </div>
+        </div>
+
+        <!-- Event Summary Table (Event Name, Date, Submission Deadline, View) -->
+        <div class="portal-table-card" style="margin-bottom: 24px;">
+          <div class="portal-table-head">
+            <h3 class="ref-panel-title">Events &amp; Deadlines Summary</h3>
+            <a class="ref-view-all" onclick="document.querySelector('[data-target=mod-dept-events]').click()">Browse All →</a>
+          </div>
+          <table class="portal-data-table">
+            <thead>
+              <tr>
+                <th>Event Name</th>
+                <th>Date</th>
+                <th>Submission Deadline</th>
+                <th>View</th>
+              </tr>
+            </thead>
+            <tbody id="deptDashSummaryBody">
+              <tr><td colspan="4" style="text-align:center;color:#8E9BAE;padding:18px;">No events published yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Two Columns Row: Available Events & Recent Activity -->
+        <div class="ref-overview-row">
+          <!-- Left: Available Events -->
+          <div class="ref-panel-box">
+            <div class="ref-panel-header">
+              <h3 class="ref-panel-title">Available Events</h3>
+              <a class="ref-view-all" onclick="document.querySelector('[data-target=mod-dept-events]').click()">View All →</a>
+            </div>
+
+            <div id="deptDashAvailEvents">
+              <div style="color:#8E9BAE;padding:18px;text-align:center;font-size:0.88rem;">No events published yet.</div>
+            </div>
+          </div>
+
+          <!-- Right: Your Recent Activity -->
+          <div class="ref-panel-box">
+            <div class="ref-panel-header">
+              <h3 class="ref-panel-title">Your Recent Activity</h3>
+            </div>
+
+            <div id="deptDashActivities">
+              <div style="color:#8E9BAE;padding:18px;text-align:center;font-size:0.88rem;">No recent activity yet.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 2: BROWSE ALL EVENTS
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-dept-events">
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Festival Competitions & Rules</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;">Review eligibility, dates, venues, and registration deadlines.</p>
+        </div>
+
+        <div id="deptEventsContainer">
+          <!-- Rendered via dept-portal.js -->
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 3: MY REGISTRATIONS
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-dept-registrations">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">My Registrations</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Track approval statuses, view official registration slips, and check corrections.</p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" onclick="printDeptSummarySlip()">Print Team Slip</button>
+            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=mod-dept-reg-individual]').click()">+ Solo Entry</button>
+            <button class="btn btn-primary" onclick="document.querySelector('[data-target=mod-dept-reg-team]').click()">+ Team Entry</button>
+          </div>
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Reg ID</th>
+                  <th>Event</th>
+                  <th>Participant / Team</th>
+                  <th>Submission Date</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="myRegsTableBody">
+                <!-- Rendered via dept-portal.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 4: INDIVIDUAL REGISTRATION
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-dept-reg-individual">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom: 24px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Individual Event Registration</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Register a solo participant. System strictly validates the maximum 4-event limit per student.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="document.querySelector('[data-target=mod-dept-events]').click()">← Back to Events</button>
+        </div>
+
+        <div class="ref-panel-box" style="max-width: 780px;">
+          <form id="indivRegForm" onsubmit="submitIndividualRegistration(event)">
+            <div class="form-group-block">
+              <label class="form-label-bold">Select Event <span style="color:red">*</span></label>
+              <select id="indivRegEventSelect" class="form-input-text" required>
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group-block">
+                <label class="form-label-bold">Student Full Name <span style="color:red">*</span></label>
+                <input type="text" id="indivStudentName" class="form-input-text" required>
+              </div>
+              <div class="form-group-block">
+                <label class="form-label-bold">Roll Number / Register No <span style="color:red">*</span></label>
+                <input type="text" id="indivRollNumber" class="form-input-text" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" required>
+                <small style="color: #8E9BAE;">Maximum 4 events per student allowed across INDEP 2026.</small>
+              </div>
+            </div>
+
+            <div class="form-group-block">
+              <label class="form-label-bold">Year of Study</label>
+              <select id="indivYear" class="form-input-text">
+                <option value="I UG">I UG</option>
+                <option value="II UG">II UG</option>
+                <option value="III UG" selected>III UG</option>
+                <option value="I PG">I PG</option>
+                <option value="II PG">II PG</option>
+              </select>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group-block">
+                <label class="form-label-bold">Student Contact Number</label>
+                <input type="tel" id="indivPhone" class="form-input-text" maxlength="10" minlength="10" pattern="[0-9]{10}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
+              </div>
+              <div class="form-group-block">
+                <label class="form-label-bold">Lot Number <span style="color:red">*</span></label>
+                <input type="text" id="indivLotNumber" class="form-input-text" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" required>
+              </div>
+            </div>
+
+            <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary" onclick="document.querySelector('[data-target=mod-dept-events]').click()">← Back</button>
+              <button type="submit" class="btn btn-primary">Submit Registration</button>
+              <button type="reset" class="btn btn-glass">Reset Form</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 5: TEAM REGISTRATION
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-dept-reg-team">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom: 24px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Team Event Registration</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Configure your department team roster with team leader and participants.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="document.querySelector('[data-target=mod-dept-events]').click()">← Back to Events</button>
+        </div>
+
+        <div class="ref-panel-box" style="max-width: 860px;">
+          <form id="teamRegForm" onsubmit="submitTeamRegistration(event)">
+            <div class="form-row-2">
+              <div class="form-group-block">
+                <label class="form-label-bold">Select Team Event <span style="color:red">*</span></label>
+                <select id="teamRegEventSelect" class="form-input-text" required>
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+              <div class="form-group-block">
+                <label class="form-label-bold">Team Name / Title <span style="color:red">*</span></label>
+                <input type="text" id="teamGroupName" class="form-input-text" required>
+              </div>
+            </div>
+
+            <div class="form-row-2" style="margin-bottom: 16px;">
+              <div class="form-group-block" style="margin-bottom: 0;">
+                <label class="form-label-bold">Team Leader Contact Number <span style="color:red">*</span></label>
+                <input type="tel" id="teamLeaderContact" class="form-input-text" maxlength="10" minlength="10" pattern="[0-9]{10}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" required>
+              </div>
+              <div class="form-group-block" style="margin-bottom: 0;">
+                <label class="form-label-bold">Lot Number <span style="color:red">*</span></label>
+                <input type="text" id="teamLotNumber" class="form-input-text" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" required>
+              </div>
+            </div>
+
+            <div id="teamLimitsNotice" style="background: #EEF4FD; border: 1px solid #D6E4F8; color: #1A64F0; font-size: 0.88rem; font-weight: 600; padding: 10px 14px; border-radius: 12px; margin-bottom: 18px;">
+              Please select an event above to view member quotas.
+            </div>
+
+            <!-- Roster Table -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <strong style="color: #0A1C3E;">Team Members Roster</strong>
+              <span class="status-pill active" id="teamMemberCountBadge">0 Added</span>
+            </div>
+
+            <div class="portal-table-card" style="margin-bottom: 16px;">
+              <table class="portal-data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Roll No</th>
+                    <th>Role / Action</th>
+                  </tr>
+                </thead>
+                <tbody id="teamMembersTbody">
+                  <tr>
+                    <td colspan="4" style="text-align: center; color: #8E9BAE; padding: 18px;">No members added yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Quick Add Member Row (hidden when inline event rows are active) -->
+            <div id="teamQuickAddBox" style="display: none; background: #F8FAFD; border: 1.5px dashed #D6E4F8; border-radius: 14px; padding: 16px; margin-bottom: 20px;">
+              <h4 style="font-size: 0.92rem; font-weight: 700; color: #0A1C3E; margin-bottom: 10px;">+ Add Participant to Roster</h4>
+              <div style="display: grid; grid-template-columns: 2fr 1.5fr 1.2fr auto; gap: 10px; align-items: center;">
+                <input type="text" id="teamMemName" class="form-input-text">
+                <input type="text" id="teamMemRoll" class="form-input-text" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()">
+                <select id="teamMemRole" class="form-input-text">
+                  <option value="Leader">Team Leader</option>
+                  <option value="Member" selected>Member</option>
+                  <option value="Accompanist">Accompanist</option>
+                </select>
+                <button type="button" class="btn btn-secondary" onclick="addTeamMemberRow()">Add</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" onclick="document.querySelector('[data-target=mod-dept-events]').click()">← Back</button>
+              <button type="submit" class="btn btn-primary" style="padding: 12px 28px;">Submit Team Registration</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 6: FILE SUBMISSIONS (Audio, Video, Scripts)
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-dept-submissions">
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Required Submissions</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;">Upload soundtrack audio (MP3/WAV), rehearsal videos (MP4), scripts (PDF/DOCX) for registered events.</p>
+        </div>
+
+        <div id="deptSubmissionsContainer">
+          <!-- Rendered via dept-portal.js -->
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 7: DEPARTMENT PROFILE & PASSWORD
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-dept-profile">
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Department Profile & Credentials</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;">Keep president and student secretary contact information updated for festival coordination.</p>
+        </div>
+
+        <div class="ref-panel-box" style="max-width: 720px;">
+          <form onsubmit="saveDeptProfile(event)">
+            <div class="form-row-2">
+              <div class="form-group-block">
+                <label class="form-label-bold">Department Name</label>
+                <input type="text" id="profDeptName" class="form-input-text" readonly style="background: #F1F5F9;">
+              </div>
+              <div class="form-group-block">
+                <label class="form-label-bold">Department Code</label>
+                <input type="text" id="profDeptCode" class="form-input-text" readonly style="background: #F1F5F9;">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group-block">
+                <label class="form-label-bold">Staff President Name</label>
+                <input type="text" id="profDeptPres" class="form-input-text">
+              </div>
+              <div class="form-group-block">
+                <label class="form-label-bold">President Contact Number</label>
+                <input type="tel" id="profDeptPresPhone" class="form-input-text" maxlength="10" minlength="10" pattern="[0-9]{10}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group-block">
+                <label class="form-label-bold">Student Secretary Name</label>
+                <input type="text" id="profDeptSec" class="form-input-text">
+              </div>
+              <div class="form-group-block">
+                <label class="form-label-bold">Secretary Contact Number</label>
+                <input type="tel" id="profDeptSecPhone" class="form-input-text" maxlength="10" minlength="10" pattern="[0-9]{10}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 16px;">Update Profile Information</button>
+          </form>
+        </div>
+
+        <!-- Default Password Changing Card -->
+        <div class="ref-panel-box" style="max-width: 720px; margin-top: 22px;">
+          <h3 class="ref-panel-title" style="margin-bottom: 6px;">🔐 Change Default / Account Password</h3>
+          <p style="color: #5E718D; font-size: 0.88rem; margin-bottom: 16px;">Replace your default temporary password with a secure department password.</p>
+          <form onsubmit="changeDeptPassword(event)">
+            <div class="form-group-block">
+              <label class="form-label-bold">Current / Default Password <span style="color:#EF4444">*</span></label>
+              <input type="password" id="deptCurrentPwd" class="form-input-text" required>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group-block">
+                <label class="form-label-bold">New Password <span style="color:#EF4444">*</span></label>
+                <input type="password" id="deptNewPwd" class="form-input-text" minlength="5" required>
+              </div>
+              <div class="form-group-block">
+                <label class="form-label-bold">Confirm New Password <span style="color:#EF4444">*</span></label>
+                <input type="password" id="deptConfirmPwd" class="form-input-text" minlength="5" required>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-secondary">Update Password</button>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Modal: File Upload Material -->
+  <div class="portal-modal-backdrop" id="deptUploadModal">
+    <div class="portal-modal-box">
+      <div class="portal-modal-header">
+        <div>
+          <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;" id="uploadModalEventTitle">Submit Event Material</h3>
+          <small style="color: #1A64F0; font-weight: 600;" id="uploadModalFormatReq"></small>
+        </div>
+        <button style="border: none; background: transparent; font-size: 1.4rem; cursor: pointer;" onclick="document.getElementById('deptUploadModal').classList.remove('active')">✕</button>
+      </div>
+      <form onsubmit="submitMaterialFile(event)">
+        <input type="hidden" id="uploadModalRegId">
+        <input type="hidden" id="uploadModalSlotFormat">
+        <div class="portal-modal-body">
+          <div class="form-group-block" id="uploadMaterialFileGroup">
+            <label class="form-label-bold">Choose File <span style="color:red">*</span></label>
+            <input type="file" id="uploadMaterialFile" class="form-input-text" required accept=".mp3,.wav,.mp4,.pdf,.doc,.docx">
+            <small id="uploadModalMaxSizeHint" style="color: #8E9BAE;">Maximum file size: 10MB. File name should include department and event title.</small>
+          </div>
+          <div class="form-group-block" id="uploadMaterialUrlGroup" style="display: none;">
+            <label class="form-label-bold">Submission URL <span style="color:red">*</span></label>
+            <input type="url" id="uploadMaterialUrl" class="form-input-text">
+            <small style="color: #8E9BAE;">Paste the complete https:// link (e.g. YouTube Private/Unlisted link).</small>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label-bold">Submission Remarks / Notes</label>
+            <textarea id="uploadMaterialRemarks" class="form-input-text" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="portal-modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('deptUploadModal').classList.remove('active')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="uploadModalSubmitBtn">Upload File</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="assets/js/data-store.js?v=20261204g"></script>
+  <script src="assets/js/portal-ui.js?v=20261204g"></script>
+  <script src="assets/js/dept-portal.js?v=20261204g"></script>
+  <script>
+    async function deptLogout() {
+      const ok = await IndepUI.confirm({
+        title: 'Logout Confirmation',
+        message: 'Are you sure you want to log out of the Department Portal?',
+        confirmText: 'Logout',
+        danger: true
+      });
+      if (ok) {
+        const u = IndepDataEngine.getCurrentUser();
+        IndepDataEngine.logActivity(`${u?.departmentName || 'Department'} logged out`, 'auth', u?.departmentName, 'department');
+        IndepDataEngine.setCurrentUser(null);
+        window.location.href = 'login.html';
+      }
+    }
+  </script>
+</body>
+</html>

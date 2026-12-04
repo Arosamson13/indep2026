@@ -1,0 +1,405 @@
+/**
+ * INDEP 2026 - Central LocalStorage Data Engine
+ * Clean Production-Ready Store (No Sample Data)
+ * Persists and coordinates State for Admin, Department, Validator & Operator Portals
+ */
+
+const STORAGE_KEYS = {
+  CURRENT_USER: 'indep_current_user',
+  DEPARTMENTS: 'indep_departments',
+  EVENTS: 'indep_events',
+  REGISTRATIONS: 'indep_registrations',
+  SUBMISSIONS: 'indep_submissions',
+  ANNOUNCEMENTS: 'indep_announcements',
+  GALLERY: 'indep_gallery_albums',
+  STAFF_USERS: 'indep_staff_users',
+  ATTENDANCE: 'indep_attendance',
+  NOTIFICATIONS: 'indep_notifications',
+  ACTIVITIES: 'indep_activities',
+  SETTINGS: 'indep_settings',
+  CLEAN_VERSION: 'indep_clean_v2',
+  REF_SEEDED: 'indep_ref_seeded_v3'
+};
+
+const REF_ONE = 'Only one participant per team.';
+const DEFAULT_REF_EVENTS = [
+  { id: 'evt_off_1', name: 'Poetry Writing in Tamil', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '11:30 AM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 1 hour.', 'Topic will be given on the spot.'] },
+  { id: 'evt_off_2', name: 'Poetry Writing in English', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '11:30 AM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 1 hour.', 'Topic will be given on the spot.'] },
+  { id: 'evt_off_3', name: 'Cartooning', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '11:30 AM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Only chart will be provided; bring other necessary things.', 'Theme will be announced on the spot.', 'Duration: 1 hour.'] },
+  { id: 'evt_off_4', name: 'Dancing Brush', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '02:30 PM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '2 hours', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Only one participant is allowed.', 'Duration: 2 hours.', 'Bring your own materials (only watercolours).', 'Only chart paper will be given.', 'Topics will be given on the spot.'] },
+  { id: 'evt_off_5', name: 'Poster Making', category: 'Off-stage', participationType: 'Individual', date: '2026-12-15', time: '11:30 AM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '2 hours', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 2 hours.', 'Bring necessary materials; only chart paper is provided.', 'Topic given on the spot.', 'Paper cuttings are not allowed.'] },
+  { id: 'evt_off_6', name: 'Collage', category: 'Off-stage', participationType: 'Individual', date: '2026-12-15', time: '11:30 AM', venue: 'Fr K P Joseph Hall', duration: '2 hours', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 2 hours.', 'Bring articles like blade, gum and scissors.', 'Only chart paper is provided; only paper materials may be used.'] },
+  { id: 'evt_off_7', name: 'Rangoli', category: 'Off-stage', participationType: 'Individual', date: '2026-12-17', time: '02:00 PM', venue: 'In front of Lawley Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Bring the necessary things.', 'Theme announced on the spot.', 'Duration: 1 hour.'] },
+  { id: 'evt_off_8', name: 'Essay Writing in Tamil', category: 'Off-stage', participationType: 'Individual', date: '2026-12-16', time: '11:30 AM', venue: 'Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Topic given on the spot.', 'Time: one hour.', 'Maximum three pages.'] },
+  { id: 'evt_off_9', name: 'Essay Writing in English', category: 'Off-stage', participationType: 'Individual', date: '2026-12-16', time: '11:30 AM', venue: 'Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Topic given on the spot.', 'Time: one hour.', 'Maximum three pages.'] },
+  { id: 'evt_off_10', name: 'Quiz - Prelims', category: 'Off-stage', participationType: 'Team', date: '2026-12-16', time: '10:00 AM', venue: 'JCICT Centre', duration: '1 hour', minParticipants: 2, maxParticipants: 2, docFormatRequired: 'None', status: 'active', rules: ['Two candidates from each team.', 'Computer Based Test (CBT) for 100 marks.', 'Finals the same day at 3.30 pm in Commerce AV Hall.'] },
+  { id: 'evt_off_11', name: 'Spot Photography', category: 'Off-stage', participationType: 'Individual', date: '2026-12-16', time: '03:00 PM', venue: 'In front of Arrupe Library Building', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Only one participant from each team.', 'Bring your own camera.', 'Submit only one photo for judging.'] },
+  { id: 'evt_off_12', name: 'Reels Contest', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '05:00 PM', venue: 'INDEP Portal', duration: '1 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'MP4', status: 'active', rules: ['Reel should emphasise the importance of Placement.', 'Duration: one minute.', 'Submit the MP4 file on the portal by 14.12.2026 (5.00 pm).'] },
+  { id: 'evt_off_13', name: 'INDEP Director', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '05:00 PM', venue: 'Screened only for judges', duration: '5 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'URL', status: 'active', rules: ['Only one participant (Director of the film) from each department.', 'Duration: 5 minutes; Tamil or English.', 'Upload to YouTube in Private mode, share with indep@mail.sjctni.edu and submit the URL on the portal by 14-12-2026, 5.00 pm.'] },
+  { id: 'evt_on_1', name: 'Elocution in Tamil', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '11:00 AM', venue: 'Commerce AV Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 3 minutes.', 'Topic is sent in the official WhatsApp group at 9:30 am the same day.'] },
+  { id: 'evt_on_2', name: 'Elocution in English', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '02:00 PM', venue: 'Commerce AV Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 3 minutes.', 'Topic is sent in the official WhatsApp group at 12:30 pm the same day.'] },
+  { id: 'evt_on_3', name: 'Classical Dance', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '10:00 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'MP3', status: 'active', rules: ['Only one dancer per team.', 'Duration: 4 minutes.', 'No film song.', 'Upload music on the portal by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_4', name: 'Folk Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '11:30 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'MP3', status: 'active', rules: ['Team of 6 to 8 students.', 'No accompanists or professionals.', '4 minutes per team.', 'Upload MP3 by 09-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_5', name: 'Western Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:00 PM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'MP3', status: 'active', rules: ['Team of 6 to 8 students.', '4 minutes per team.', 'Upload music by 09-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_6', name: 'Adz Up', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '10:30 AM', venue: 'Lawley Hall', duration: '3 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', status: 'active', rules: ['Team of 4 to 6 participants.', 'Duration: 3 minutes.', 'Upload the script by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_7', name: 'Mimicry', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '01:00 PM', venue: 'Lawley Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Only one participant.', 'Duration: 3 minutes.', 'Criticising others leads to disqualification.'] },
+  { id: 'evt_on_8', name: 'Skit', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:15 PM', venue: 'Lawley Hall', duration: '5 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', status: 'active', rules: ['Team of 4 to 6 students; one team per department.', 'Duration: 5 minutes.', 'Upload the script by 10.12.2026, 11.59 pm.'] },
+  { id: 'evt_on_9', name: 'Group Song - Indian', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '01:30 PM', venue: 'Fr K P Joseph Hall', duration: '5 min', minParticipants: 4, maxParticipants: 4, accompanistsAllowed: true, maxAccompanists: 3, docFormatRequired: 'PDF, MP3', status: 'active', rules: ['One team per department.', '4 singers and 3 accompanists.', '5 minutes including arrangements.', 'Upload lyrics (PDF) and tone/track (MP3) by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_10', name: 'Group Song - Western', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '10:30 AM', venue: 'Fr K P Joseph Hall', duration: '5 min', minParticipants: 4, maxParticipants: 4, accompanistsAllowed: true, maxAccompanists: 3, docFormatRequired: 'PDF, MP3', status: 'active', rules: ['4 singers and 3 accompanists.', '5 minutes including stage arrangements.', 'The song must be in English.', 'Upload lyrics (PDF) and tone/track (MP3) by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_11', name: 'Instrophony', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '01:30 PM', venue: 'SAIL Hall', duration: '4 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, '4 minutes per department.', 'Pre-recorded music pieces in keyboards are not allowed.'] }
+];
+
+const DEFAULT_REF_DEPARTMENTS = [
+  ['Botany', 's1_botany', 'BOT', 'Shift I'],
+  ['Chemistry', 's1_chemistry', 'CHE', 'Shift I'],
+  ['Commerce', 's1_commerce', 'COM1', 'Shift I'],
+  ['Computer Science', 's1_cs', 'CS1', 'Shift I'],
+  ['Economics', 's1_economics', 'ECO', 'Shift I'],
+  ['English', 's1_english', 'ENG1', 'Shift I'],
+  ['HRM', 's1_hrm', 'HRM', 'Shift I'],
+  ['History', 's1_history', 'HIS', 'Shift I'],
+  ['Mathematics', 's1_maths', 'MAT1', 'Shift I'],
+  ['Physics', 's1_physics', 'PHY1', 'Shift I'],
+  ['Statistics', 's1_statistics', 'STA', 'Shift I'],
+  ['Tamil', 's1_tamil', 'TAM', 'Shift I'],
+  ['Artificial Intelligence', 's2_ai', 'AI', 'Shift II'],
+  ['B.Voc SD & SA', 's2_bvoc_sd', 'BVSD', 'Shift II'],
+  ['B.Voc Visom & Vis.com Tech & Phy. Edn', 's2_bvoc_viscom', 'BVVC', 'Shift II'],
+  ['Bio-Chemistry & Bio-Technology', 's2_biochem', 'BIO', 'Shift II'],
+  ['Business Administration (BBA)', 's2_bba', 'BBA', 'Shift II'],
+  ['Business Analytics', 's2_ba', 'BA', 'Shift II'],
+  ['Commerce', 's2_commerce', 'COM2', 'Shift II'],
+  ['Commerce CA', 's2_commerce_ca', 'CCA', 'Shift II'],
+  ['Commerce Honours', 's2_commerce_hons', 'CHON', 'Shift II'],
+  ['Computer Science', 's2_cs', 'CS2', 'Shift II'],
+  ['Data Science', 's2_ds', 'DS', 'Shift II'],
+  ['Electronics', 's2_electronics', 'ELE', 'Shift II'],
+  ['English', 's2_english', 'ENG2', 'Shift II'],
+  ['Information Technology', 's2_it', 'IT', 'Shift II'],
+  ['Mathematics', 's2_maths', 'MAT2', 'Shift II'],
+  ['Physics', 's2_physics', 'PHY2', 'Shift II'],
+  ['Psychology', 's2_psychology', 'PSY', 'Shift II'],
+  ['Strategic Finance', 's2_sf', 'SF', 'Shift II']
+].map(([name, username, code, shift]) => ({
+  id: 'dept_' + username,
+  name: `Department of ${name} (${shift})`,
+  code,
+  shift,
+  username,
+  tempPassword: 'indep@2026',
+  status: 'active',
+  presidentName: 'Not Set',
+  presidentContact: '',
+  secretaryName: 'Not Set',
+  secretaryContact: '',
+  email: username + '@mail.sjctni.edu',
+  firstLogin: true
+}));
+
+const DEFAULT_SETTINGS = {
+  festivalTitle: 'INDEP 2026',
+  tagline: 'Where Talent Meets Celebration',
+  festivalDates: '24th & 25th January 2026',
+  maxEventsPerStudent: 4,
+  maxTeamsPerEventPerDept: 1,
+  developerMode: false,
+  systemStatus: 'open',
+  contactPhone: '+91 98765 43210',
+  contactEmail: 'indep@sjctni.edu',
+  venueText: "St. Joseph's College, Tiruchirappalli - 620002"
+};
+
+class IndepDataEngine {
+  static init() {
+    // One-time clean migration to remove any legacy sample data
+    if (!localStorage.getItem(STORAGE_KEYS.CLEAN_VERSION)) {
+      [
+        STORAGE_KEYS.DEPARTMENTS,
+        STORAGE_KEYS.EVENTS,
+        STORAGE_KEYS.REGISTRATIONS,
+        STORAGE_KEYS.SUBMISSIONS,
+        STORAGE_KEYS.ANNOUNCEMENTS,
+        STORAGE_KEYS.GALLERY,
+        STORAGE_KEYS.STAFF_USERS,
+        STORAGE_KEYS.ATTENDANCE,
+        STORAGE_KEYS.NOTIFICATIONS,
+        STORAGE_KEYS.ACTIVITIES
+      ].forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(STORAGE_KEYS.CLEAN_VERSION, 'true');
+    }
+
+    const arrayKeys = [
+      STORAGE_KEYS.DEPARTMENTS,
+      STORAGE_KEYS.EVENTS,
+      STORAGE_KEYS.REGISTRATIONS,
+      STORAGE_KEYS.SUBMISSIONS,
+      STORAGE_KEYS.ANNOUNCEMENTS,
+      STORAGE_KEYS.GALLERY,
+      STORAGE_KEYS.STAFF_USERS,
+      STORAGE_KEYS.ATTENDANCE,
+      STORAGE_KEYS.NOTIFICATIONS,
+      STORAGE_KEYS.ACTIVITIES
+    ];
+
+    arrayKeys.forEach(k => {
+      if (!localStorage.getItem(k)) {
+        localStorage.setItem(k, JSON.stringify([]));
+      }
+    });
+
+    if (!localStorage.getItem(STORAGE_KEYS.SETTINGS)) {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
+    }
+
+    // Non-destructive upgrade: ensure Group Song Indian & Western include both PDF & MP3 if still on old single 'PDF' default
+    try {
+      const existingEvs = JSON.parse(localStorage.getItem(STORAGE_KEYS.EVENTS) || '[]');
+      let evUpdated = false;
+      existingEvs.forEach(ev => {
+        const nm = String(ev.name || '').trim().toLowerCase();
+        if ((ev.id === 'evt_on_9' || ev.id === 'evt_on_10' || nm === 'group song - indian' || nm === 'group song - western') &&
+            String(ev.docFormatRequired || '').trim().toUpperCase() === 'PDF') {
+          ev.docFormatRequired = 'PDF, MP3';
+          evUpdated = true;
+        }
+      });
+      if (evUpdated) {
+        localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(existingEvs));
+      }
+    } catch (e) {}
+
+    if (!localStorage.getItem(STORAGE_KEYS.REF_SEEDED)) {
+      const curEvs = JSON.parse(localStorage.getItem(STORAGE_KEYS.EVENTS) || '[]');
+      const evByName = new Map(curEvs.map(e => [(e.name || '').trim().toLowerCase(), e]));
+      DEFAULT_REF_EVENTS.forEach(refEv => {
+        const keyNm = refEv.name.trim().toLowerCase();
+        if (!evByName.has(keyNm)) {
+          curEvs.push(refEv);
+          evByName.set(keyNm, refEv);
+        } else {
+          const existing = evByName.get(keyNm);
+          if (refEv.id === 'evt_off_13') existing.docFormatRequired = 'URL';
+          if (refEv.accompanistsAllowed) {
+            existing.minParticipants = refEv.minParticipants;
+            existing.maxParticipants = refEv.maxParticipants;
+            existing.accompanistsAllowed = true;
+            existing.maxAccompanists = refEv.maxAccompanists;
+          }
+        }
+      });
+      localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(curEvs));
+
+      const curDepts = JSON.parse(localStorage.getItem(STORAGE_KEYS.DEPARTMENTS) || '[]');
+      const deptUsers = new Set(curDepts.map(d => (d.username || '').trim().toLowerCase()));
+      DEFAULT_REF_DEPARTMENTS.forEach(refDept => {
+        if (!deptUsers.has(refDept.username.trim().toLowerCase())) {
+          curDepts.push(refDept);
+          deptUsers.add(refDept.username.trim().toLowerCase());
+        }
+      });
+      localStorage.setItem(STORAGE_KEYS.DEPARTMENTS, JSON.stringify(curDepts));
+
+      localStorage.setItem(STORAGE_KEYS.REF_SEEDED, 'true');
+    }
+  }
+
+  static get(key) {
+    this.init();
+    const storageKey = STORAGE_KEYS[key] || key;
+    if (this._memoryFallback && Object.prototype.hasOwnProperty.call(this._memoryFallback, storageKey)) {
+      return this._memoryFallback[storageKey];
+    }
+    try {
+      const data = localStorage.getItem(storageKey);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      console.error('Error reading localStorage for key:', key, e);
+      return [];
+    }
+  }
+
+  static set(key, value) {
+    const storageKey = STORAGE_KEYS[key] || key;
+    if (!this._memoryFallback) this._memoryFallback = {};
+    this._memoryFallback[storageKey] = value;
+
+    let savedLocal = false;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(value));
+      savedLocal = true;
+    } catch (e) {
+      console.warn('localStorage quota reached for key, using memory + server sync:', key, e);
+    }
+
+    if (key !== 'CURRENT_USER') {
+      this.pushKeyToServer(key, value);
+    }
+    return savedLocal || key !== 'CURRENT_USER';
+  }
+
+  static async pushKeyToServer(key, value) {
+    try {
+      const bodyStr = JSON.stringify({ key, value });
+      const res = await fetch('api/sync.php?action=save_key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: bodyStr,
+        keepalive: bodyStr.length < 60000
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        this._dbConnected = false;
+        return { ok: false, reason: 'no-php' };
+      }
+      const json = await res.json();
+      const ok = Boolean(res.ok && json.success);
+      this._dbConnected = ok;
+      if (!ok) {
+        window.dispatchEvent(new CustomEvent('indep:db-error', { detail: json.message || 'Database save failed' }));
+      }
+      return { ok, message: json.message || '' };
+    } catch (e) {
+      this._dbConnected = false;
+      return { ok: false, reason: 'network' };
+    }
+  }
+
+  static async pushAllToServer() {
+    const keys = [
+      'DEPARTMENTS', 'EVENTS', 'REGISTRATIONS', 'SUBMISSIONS',
+      'ANNOUNCEMENTS', 'GALLERY', 'STAFF_USERS', 'ATTENDANCE',
+      'NOTIFICATIONS', 'ACTIVITIES', 'SETTINGS'
+    ];
+    let synced = 0;
+    let lastErr = '';
+    for (const k of keys) {
+      const val = this.get(k);
+      const r = await this.pushKeyToServer(k, val);
+      if (r.ok) synced++;
+      else if (r.message) lastErr = r.message;
+    }
+    return { synced, total: keys.length, error: lastErr };
+  }
+
+  static async syncFromServer() {
+    if (this._syncPromise) return this._syncPromise;
+    this._syncPromise = (async () => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+      try {
+        const res = await fetch('api/sync.php?action=load_all', {
+          cache: 'no-store',
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) return false;
+
+        const json = await res.json();
+        if (json && json.success && json.data) {
+          this._dbConnected = true;
+          Object.keys(json.data).forEach(k => {
+            if (STORAGE_KEYS[k] && k !== 'CURRENT_USER') {
+              localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(json.data[k]));
+            }
+          });
+          window.dispatchEvent(new CustomEvent('indep:db-synced', { detail: json.data }));
+          return true;
+        }
+      } catch (e) {
+        // Static preview fallback or timeout
+      } finally {
+        if (timer) clearTimeout(timer);
+        this._syncPromise = null;
+      }
+      return false;
+    })();
+    return this._syncPromise;
+  }
+
+  static resetAllData() {
+    Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(STORAGE_KEYS.CLEAN_VERSION, 'true');
+    this.init();
+    fetch('api/sync.php?action=reset_all', { method: 'POST' }).catch(() => {});
+  }
+
+  static logActivity(text, type = 'general', actor = null, role = null) {
+    const activities = this.get('ACTIVITIES');
+    const user = this.getCurrentUser();
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' • ' + now.toLocaleDateString();
+    activities.unshift({
+      id: 'act_' + Date.now(),
+      text,
+      time: timeStr,
+      timestamp: now.toISOString(),
+      type,
+      actor: actor || (user ? (user.name || user.departmentName || user.username) : 'System'),
+      role: role || (user ? user.role : 'system')
+    });
+    if (activities.length > 100) activities.pop();
+    this.set('ACTIVITIES', activities);
+  }
+
+  static pushNotification(title, message, forRole = 'all') {
+    const notifs = this.get('NOTIFICATIONS');
+    notifs.unshift({
+      id: 'notif_' + Date.now(),
+      title,
+      message,
+      time: 'Just now',
+      read: false,
+      forRole
+    });
+    this.set('NOTIFICATIONS', notifs);
+  }
+
+  static addNotification(text, type = 'info') {
+    this.pushNotification('Festival Alert', text, 'all');
+  }
+
+  static countStudentEvents(rollNumber) {
+    if (!rollNumber) return 0;
+    const cleanRoll = rollNumber.trim().toUpperCase();
+    const regs = this.get('REGISTRATIONS') || [];
+    let count = 0;
+
+    regs.forEach(r => {
+      if (r.type === 'Individual') {
+        if (r.participant && r.participant.rollNo && r.participant.rollNo.trim().toUpperCase() === cleanRoll) {
+          count++;
+        } else if (Array.isArray(r.participants) && r.participants.some(p => (p.roll || p.rollNo || '').trim().toUpperCase() === cleanRoll)) {
+          count++;
+        }
+      } else if (r.type === 'Team') {
+        const list = r.members || r.participants || [];
+        if (Array.isArray(list) && list.some(m => (m.rollNo || m.roll || '').trim().toUpperCase() === cleanRoll)) {
+          count++;
+        }
+      }
+    });
+
+    return count;
+  }
+
+  static getCurrentUser() {
+    try {
+      const u = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+      return u ? JSON.parse(u) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  static setCurrentUser(user) {
+    if (user) {
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    }
+  }
+}
+
+IndepDataEngine.init();
+IndepDataEngine.syncFromServer();
+window.IndepDataEngine = IndepDataEngine;

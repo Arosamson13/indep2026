@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Operator Portal | INDEP 2026 - St. Joseph's College</title>
+  <link rel="icon" type="image/png" href="Img/logo-optimized.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261203e">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261203e">
+</head>
+<body class="portal-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="portal-sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <img src="Img/logo-optimized.png" alt="St. Joseph's College Crest" class="sidebar-logo-img">
+        <div class="sidebar-brand-text">
+          <h2>INDEP 2026</h2>
+          <span>Attendance Operator</span>
+        </div>
+      </div>
+
+      <ul class="sidebar-nav-menu">
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link active" data-target="mod-op-dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            Desk Dashboard
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-op-checkin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+            Participant Check-In
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-op-history">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Attendance History
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-sidebar-logout" onclick="operatorLogout()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="portal-main">
+    <header class="portal-topbar">
+      <div class="topbar-search-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" oninput="document.getElementById('opSearchInput').value=this.value; document.querySelector('[data-target=mod-op-checkin]').click();">
+      </div>
+      <div class="topbar-actions">
+        <span class="status-pill active" id="opDeskBadge">Check-in Desk</span>
+        <div class="topbar-avatar-badge" id="opAvatarBadge">OP</div>
+      </div>
+    </header>
+
+    <div class="portal-content-area">
+      <!-- MODULE 1: DESK DASHBOARD -->
+      <section class="portal-module-view active" id="mod-op-dashboard">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Attendance Operator Desk</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;" id="opWelcomeText">Welcome back!</p>
+          </div>
+          <button class="btn btn-primary" onclick="document.querySelector('[data-target=mod-op-checkin]').click()">✔ Open Check-In Desk →</button>
+        </div>
+
+        <div class="ref-metrics-grid">
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div></div>
+            <div class="ref-metric-val" id="opStatEvents">0</div>
+            <div class="ref-metric-label">Assigned Events</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon purple"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></div></div>
+            <div class="ref-metric-val" id="opStatRoster">0</div>
+            <div class="ref-metric-label">Expected Participants</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg></div></div>
+            <div class="ref-metric-val" id="opStatCheckedIn">0</div>
+            <div class="ref-metric-label">Checked-In Present</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div></div>
+            <div class="ref-metric-val" id="opStatPending">0</div>
+            <div class="ref-metric-label">Awaiting Check-In</div>
+          </div>
+        </div>
+
+        <div class="ref-overview-row">
+          <div class="ref-panel-box">
+            <div class="ref-panel-header">
+              <h3 class="ref-panel-title">Assigned Event Desks</h3>
+            </div>
+            <div id="opAssignedEventsBox"></div>
+          </div>
+
+          <div class="ref-panel-box">
+            <div class="ref-panel-header">
+              <h3 class="ref-panel-title">Recent Check-Ins</h3>
+              <a class="ref-view-all" onclick="document.querySelector('[data-target=mod-op-history]').click()">View History →</a>
+            </div>
+            <div id="opRecentCheckinsBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE 2: PARTICIPANT CHECK-IN -->
+      <section class="portal-module-view" id="mod-op-checkin">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Participant & Team Check-In</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Automatically populated from registered participants. Verify College ID Card, mark Present, or click again to Undo.</p>
+          </div>
+        </div>
+
+        <div style="background:#FFFFFF;border:1px solid #E2ECF8;border-radius:16px;padding:14px 18px;margin-bottom:18px;display:flex;gap:12px;flex-wrap:wrap;">
+          <input type="text" id="opSearchInput" class="form-input-text" style="flex:1;min-width:220px;" onkeyup="renderCheckinRoster()">
+          <select id="opEventFilter" class="ref-select-pill" onchange="renderCheckinRoster()">
+            <option value="all">All Assigned Events</option>
+          </select>
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Reg ID / Team</th>
+                  <th>Participant & ID Card No</th>
+                  <th>Role</th>
+                  <th>Event & Department</th>
+                  <th>Attendance Status</th>
+                  <th>ID Verify & Attendance</th>
+                </tr>
+              </thead>
+              <tbody id="opCheckinBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE 3: ATTENDANCE HISTORY -->
+      <section class="portal-module-view" id="mod-op-history">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Attendance History</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Timestamped check-in log with operator accountability.</p>
+          </div>
+          <button class="btn btn-secondary" onclick="exportAttendanceCSV()">Export Attendance CSV</button>
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Reg ID</th>
+                  <th>Participant & Role</th>
+                  <th>Event & Department</th>
+                  <th>Checked-In By</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="opHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/js/data-store.js?v=20261203e"></script>
+  <script src="assets/js/portal-ui.js?v=20261203e"></script>
+  <script src="assets/js/operator-portal.js?v=20261203e"></script>
+  <script>
+    async function operatorLogout() {
+      const ok = await IndepUI.confirm({ title: 'Logout Confirmation', message: 'Log out of Attendance Operator Portal?', confirmText: 'Logout', danger: true });
+      if (ok) {
+        const u = IndepDataEngine.getCurrentUser();
+        IndepDataEngine.logActivity(`Operator ${u?.name || ''} logged out`, 'auth', u?.name, 'operator');
+        IndepDataEngine.setCurrentUser(null);
+        window.location.href = 'login.html';
+      }
+    }
+  </script>
+</body>
+</html>

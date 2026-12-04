@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "title": "Grand Inauguration Ceremony",
+    "caption": "Father Lebeau Auditorium packed to capacity with vibrant energy as INDEP was officially unveiled.",
+    "src": "Img/landing_bg.jpeg",
+    "tag": "Inaugural"
+  },
+  {
+    "id": 2,
+    "title": "Architectural Heritage & Illumination",
+    "caption": "The iconic heritage façade bathed in twilight festival lighting, symbolizing century-old excellence.",
+    "src": "Img/sec_bg.jpeg",
+    "tag": "Heritage"
+  },
+  {
+    "id": 3,
+    "title": "Historic College Chapel Courtyard",
+    "caption": "Quiet serene reflections amidst the bustling energy of collegiate competition.",
+    "src": "Img/log_bg.jpeg",
+    "tag": "Chapel & Campus"
+  },
+  {
+    "id": 4,
+    "title": "The Grand Finale Stage",
+    "caption": "Spectacular light shows and student coordination in front of the central archway.",
+    "src": "Img/landing_bg.jpeg",
+    "tag": "Main Stage"
+  },
+  {
+    "id": 5,
+    "title": "St. Joseph's Cultural Spirit",
+    "caption": "Decades of fostering creative talent, leadership, and camaraderie across departments.",
+    "src": "Img/sec_bg.jpeg",
+    "tag": "Tradition"
+  },
+  {
+    "id": 6,
+    "title": "Campus Twilight Vibe",
+    "caption": "Evening celebration where music, rhythm, and passion ignite the college grounds.",
+    "src": "Img/log_bg.jpeg",
+    "tag": "Night Fest"
+  }
+]

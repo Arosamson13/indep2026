@@ -1,0 +1,8 @@
+*.zip
+backups/
+uploads/submissions/*
+uploads/gallery/*
+!uploads/.htaccess
+includes/db_config.php
+.DS_Store
+Thumbs.db

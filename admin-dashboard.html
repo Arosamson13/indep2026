@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | INDEP 2026 - St. Joseph's College</title>
+  <link rel="icon" type="image/png" href="Img/logo-optimized.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261204g">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261204g">
+</head>
+<body class="portal-layout">
+
+  <!-- =========================================================================
+       SIDEBAR NAVIGATION
+       ========================================================================= -->
+  <aside class="portal-sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <img src="Img/logo-optimized.png" alt="St. Joseph's College Crest" class="sidebar-logo-img">
+        <div class="sidebar-brand-text">
+          <h2>INDEP 2026</h2>
+          <span>Central Admin Portal</span>
+        </div>
+      </div>
+
+      <ul class="sidebar-nav-menu">
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link active" data-target="mod-dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            Dashboard
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-events">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            Events
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-departments">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M12 2L2 7h20L12 2z"></path></svg>
+            Departments
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-registrations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+            Registrations
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-submissions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            Submissions
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-announcements">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            Announcements
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-staff">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            Staff & Access
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-gallery">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            Gallery Albums
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-reports">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            Reports
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-logs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Activity Logs
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            Settings
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-sidebar-logout" onclick="adminLogout()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       MAIN CANVAS & TOP BAR
+       ========================================================================= -->
+  <main class="portal-main">
+
+    <!-- Topbar matching mockup -->
+    <header class="portal-topbar">
+      <div class="topbar-search-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="portalGlobalSearch">
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Notification Bell -->
+        <div style="position: relative;">
+          <button class="notif-bell-btn" id="notifBellBtn" title="View Announcements & Alerts">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <span class="notif-badge-dot" id="notifBadgeDot"></span>
+          </button>
+
+          <!-- Notification Dropdown -->
+          <div class="notif-dropdown-box" id="notifDropdown">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #EDF3FA; padding-bottom: 8px;">
+              <strong style="color: #0A1C3E; font-size: 0.95rem;">Alerts & Activity</strong>
+              <small style="color: #1A64F0; cursor: pointer;" onclick="clearAllNotifs()">Clear</small>
+            </div>
+            <div id="notifItemsContainer" style="display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto;">
+              <!-- Dynamic notifications -->
+            </div>
+          </div>
+        </div>
+
+        <!-- AS Avatar Badge -->
+        <div class="topbar-avatar-badge" title="Administrator St. Joseph's">AS</div>
+      </div>
+    </header>
+
+    <!-- Content Workspace -->
+    <div class="portal-content-area">
+      <div id="adminDevModeBanner" class="dev-mode-banner" style="display: none;">
+        <span>🛠️ <strong>Developer Mode is ENABLED</strong> — Department, Validator, and Operator logins are currently blocked on the login page.</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleDeveloperMode(false)">Disable Developer Mode</button>
+      </div>
+
+      <!-- =====================================================================
+           MODULE 1: DASHBOARD
+           ===================================================================== -->
+      <section class="portal-module-view active" id="mod-dashboard">
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E; line-height: 1.1;">Dashboard</h1>
+          <p style="color: #5E718D; font-size: 0.95rem; margin-top: 4px;">Welcome back, Administrator!</p>
+        </div>
+
+        <!-- 4 Stat Cards matching reference mockup -->
+        <div class="ref-metrics-grid">
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+              <span class="ref-metric-trend up">Live</span>
+            </div>
+            <div class="ref-metric-val" id="dashMetricRegs">0</div>
+            <div class="ref-metric-label">Total Registrations</div>
+          </div>
+
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon purple"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+              <span class="ref-metric-trend up">Live</span>
+            </div>
+            <div class="ref-metric-val" id="dashMetricEvents">0</div>
+            <div class="ref-metric-label">Events</div>
+          </div>
+
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon navy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M12 2L2 7h20L12 2z"></path></svg></div>
+              <span class="ref-metric-trend up">Live</span>
+            </div>
+            <div class="ref-metric-val" id="dashMetricDepts">0</div>
+            <div class="ref-metric-label">Departments</div>
+          </div>
+
+          <div class="ref-metric-card">
+            <div class="ref-metric-top">
+              <div class="ref-metric-icon amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+              <span class="ref-metric-trend up">Queue</span>
+            </div>
+            <div class="ref-metric-val" id="dashMetricPending">0</div>
+            <div class="ref-metric-label">Pending Approvals</div>
+          </div>
+        </div>
+
+        <!-- Registration Overview & Recent Registrations (Mockup Grid) -->
+        <div class="ref-overview-row">
+          <!-- Left: Registration Overview Wavy SVG Chart -->
+          <div class="ref-panel-box">
+            <div class="ref-panel-header">
+              <h3 class="ref-panel-title">Registration Overview</h3>
+              <select class="ref-select-pill">
+                <option>This Week</option>
+                <option>All Time</option>
+              </select>
+            </div>
+
+            <!-- SVG Wavy Curved Area Chart -->
+            <div class="svg-wave-container">
+              <div class="svg-y-axis">
+                <span>1000</span>
+                <span>750</span>
+                <span>500</span>
+                <span>250</span>
+                <span>0</span>
+              </div>
+              <svg viewBox="0 0 520 180" style="width: 100%; height: 180px; display: block; padding-left: 32px;">
+                <defs>
+                  <linearGradient id="waveBlueGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1A64F0" stop-opacity="0.25"/>
+                    <stop offset="100%" stop-color="#1A64F0" stop-opacity="0.0"/>
+                  </linearGradient>
+                </defs>
+                <!-- Grid Lines -->
+                <line x1="0" y1="20" x2="520" y2="20" stroke="#EEF4FC" stroke-width="1" />
+                <line x1="0" y1="60" x2="520" y2="60" stroke="#EEF4FC" stroke-width="1" />
+                <line x1="0" y1="100" x2="520" y2="100" stroke="#EEF4FC" stroke-width="1" />
+                <line x1="0" y1="140" x2="520" y2="140" stroke="#EEF4FC" stroke-width="1" />
+                <!-- Area Fill -->
+                <path d="M 10 145 C 70 120, 110 90, 160 115 C 210 140, 260 70, 310 85 C 360 100, 410 40, 460 70 C 475 75, 495 90, 510 105 L 510 160 L 10 160 Z" fill="url(#waveBlueGrad)"></path>
+                <!-- Smooth Curve Line -->
+                <path d="M 10 145 C 70 120, 110 90, 160 115 C 210 140, 260 70, 310 85 C 360 100, 410 40, 460 70 C 475 75, 495 90, 510 105" fill="none" stroke="#1A64F0" stroke-width="3" stroke-linecap="round"></path>
+                <!-- Data Point Dots -->
+                <circle cx="10" cy="145" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="85" cy="120" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="160" cy="115" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="235" cy="100" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="310" cy="85" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="385" cy="65" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="460" cy="70" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="510" cy="105" r="4" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"/>
+              </svg>
+              <div class="svg-wave-axis">
+                <span>Mon</span>
+                <span>Tue</span>
+                <span>Wed</span>
+                <span>Thu</span>
+                <span>Fri</span>
+                <span>Sat</span>
+                <span>Sun</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Recent Registrations -->
+          <div class="ref-panel-box">
+            <div class="ref-panel-header">
+              <h3 class="ref-panel-title">Recent Registrations</h3>
+              <a class="ref-view-all" onclick="document.querySelector('[data-target=mod-registrations]').click()">View All →</a>
+            </div>
+
+            <div id="dashRecentRegsList">
+              <div style="color:#8E9BAE;padding:18px;text-align:center;font-size:0.88rem;">No registrations recorded yet.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Analytics Row: Department-wise Breakdown & Activity Stream -->
+        <div class="analytics-grid-row">
+          <div class="analytics-card">
+            <div class="analytics-card-header">
+              <h3 class="analytics-card-title">Department-Wise Participation</h3>
+              <span class="status-pill active">Real-Time</span>
+            </div>
+            <div class="chart-bar-container" id="chartDeptRegs">
+              <!-- Rendered via admin-portal.js -->
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-card-header">
+              <h3 class="analytics-card-title">Recent System Activities</h3>
+              <span class="status-pill active">Live Log</span>
+            </div>
+            <div id="dashRecentActivities">
+              <!-- Rendered via admin-portal.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 2: EVENTS MANAGEMENT (A-G)
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-events">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Event Management</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Create, configure eligibility, deadlines, rules & dynamic registration forms.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openCreateEventModal()">+ Create New Event</button>
+        </div>
+
+        <!-- Events List Container -->
+        <div id="eventsListContainer">
+          <!-- Rendered via admin-portal.js -->
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 3: DEPARTMENT MANAGEMENT
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-departments">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Department Management</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Manage department login credentials, president/secretary contacts & status.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openCreateDeptModal()">+ Register Department</button>
+        </div>
+
+        <div class="portal-table-card">
+          <div class="portal-table-head">
+            <div style="font-weight: 700; color: #0A1C3E;">Registered Academic Departments</div>
+            <input type="text" class="form-input-text" style="width: 240px; padding: 6px 12px;" onkeyup="filterDeptTable(this.value)">
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Department & ID</th>
+                  <th>Credentials</th>
+                  <th>President</th>
+                  <th>Secretary</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="deptTableBody">
+                <!-- Rendered via admin-portal.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 4: REGISTRATIONS MANAGEMENT
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-registrations">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Registration Management</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Verify eligibility, approve or reject submissions, request corrections.</p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" onclick="printStageCallSheet()">Print Stage Sheet (by Lot)</button>
+            <button type="button" class="btn btn-secondary" onclick="exportRegistrationsCSV()">Export CSV</button>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div style="background: #FFFFFF; border: 1px solid #E2ECF8; border-radius: 18px; padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 14px; flex-wrap: wrap;">
+          <input type="text" id="regSearchInput" class="form-input-text" style="flex: 1; min-width: 200px;" oninput="filterRegistrations()">
+          <select id="regEventFilter" class="ref-select-pill" onchange="filterRegistrations()">
+            <option value="all">All Events</option>
+          </select>
+          <select id="regDeptFilter" class="ref-select-pill" onchange="filterRegistrations()">
+            <option value="all">All Departments</option>
+          </select>
+          <select id="regTypeFilter" class="ref-select-pill" onchange="filterRegistrations()">
+            <option value="all">All Types</option>
+            <option value="Individual">Individual</option>
+            <option value="Team">Team</option>
+          </select>
+          <select id="regStatusFilter" class="ref-select-pill" onchange="filterRegistrations()">
+            <option value="all">All Status</option>
+            <option value="Registered">Registered</option>
+            <option value="Approved">Approved</option>
+            <option value="Pending">Pending</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Reg ID</th>
+                  <th>Event</th>
+                  <th>Department</th>
+                  <th>Type / Participants</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="registrationsTableBody">
+                <!-- Rendered via admin-portal.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 5: SUBMISSIONS MANAGEMENT
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-submissions">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Submission Management</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Manage per-event submission deadlines, filter by event, and preview PDF/audio/video files inline.</p>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" onclick="openStageAudioQueueModal()">Stage Audio Queue (by Lot)</button>
+            <select id="subEventFilter" class="form-input-text" style="width: auto; min-width: 220px;" onchange="renderSubmissionModule()">
+              <option value="all">All Events</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ref-panel-box" style="margin-bottom: 16px; padding: 16px 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div>
+              <div style="font-weight: 800; color: #0A1C3E; font-size: 0.95rem;">Department File Size Limits by Format (MB)</div>
+              <div style="color: #5E718D; font-size: 0.84rem;">Set maximum upload size per file format (e.g., PDF 10 MB, MP3 20 MB) without affecting existing deadlines.</div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="saveSubmissionSizeLimit()">Save Size Limits</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="color:#0A1C3E;font-size:0.86rem;">PDF</strong>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" id="subMaxSizePdf" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+              </div>
+            </div>
+            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="color:#0A1C3E;font-size:0.86rem;">MP3</strong>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" id="subMaxSizeMp3" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+              </div>
+            </div>
+            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="color:#0A1C3E;font-size:0.86rem;">MP4</strong>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" id="subMaxSizeMp4" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+              </div>
+            </div>
+            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="color:#0A1C3E;font-size:0.86rem;">WAV</strong>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" id="subMaxSizeWav" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ref-panel-box" style="margin-bottom: 20px; padding: 16px 20px;">
+          <div style="font-weight: 800; color: #0A1C3E; font-size: 0.95rem; margin-bottom: 10px;">Per-Event Submission Deadlines</div>
+          <div id="eventDeadlinesConfigList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Event & Dept</th>
+                  <th>File / Link</th>
+                  <th>Version</th>
+                  <th>Date & Time</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="submissionsTableBody">
+                <!-- Rendered via admin-portal.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 6: ANNOUNCEMENTS MANAGEMENT
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-announcements">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Announcements</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Publish announcements dynamically to the landing page and department portals.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openCreateAnnouncementModal()">+ New Announcement</button>
+        </div>
+
+        <div id="announcementsListContainer">
+          <!-- Rendered via admin-portal.js -->
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 6B: STAFF & ACCESS MANAGEMENT (Validators & Operators)
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-staff">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Staff & Access Management</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Create & manage Submission Validators and Attendance Operators with event-specific permissions.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openCreateStaffModal()">+ Create Staff Account</button>
+        </div>
+
+        <div class="portal-table-card">
+          <div class="portal-table-head">
+            <div style="font-weight: 700; color: #0A1C3E;">Authorized Staff Accounts</div>
+            <select id="staffRoleFilter" class="ref-select-pill" onchange="renderStaffModule()">
+              <option value="all">All Roles</option>
+              <option value="validator">Submission Validators</option>
+              <option value="operator">Attendance Operators</option>
+            </select>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Staff Name & Role</th>
+                  <th>Credentials</th>
+                  <th>Assigned Events</th>
+                  <th>Permissions / Desk</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="staffTableBody">
+                <!-- Rendered via admin-portal.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 7: EVENT-WISE GALLERY MANAGEMENT
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-gallery">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Event-Wise Gallery Albums</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Create event albums, upload multiple images, set cover photos, reorder & publish to the landing page.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openCreateAlbumModal()">+ Create Event Album</button>
+        </div>
+
+        <div id="galleryAlbumsAdminContainer" style="display: flex; flex-direction: column; gap: 18px;">
+          <!-- Rendered via admin-portal.js -->
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 8: REPORTS & ANALYTICS
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-reports">
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Reports & Analytics</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;">Export comprehensive festival statistics and participation records.</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+          <div class="ref-panel-box">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #0A1C3E; margin-bottom: 8px;">🏛️ Department-Wise Report</h3>
+            <p style="color: #5E718D; font-size: 0.88rem; margin-bottom: 16px;">Breakdown of event participations and participant counts per department.</p>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-sm btn-secondary" onclick="exportReport('dept', 'csv')">Export CSV</button>
+              <button class="btn btn-sm btn-glass" onclick="exportReport('dept', 'pdf')">Print PDF</button>
+            </div>
+          </div>
+
+          <div class="ref-panel-box">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #0A1C3E; margin-bottom: 8px;">🎪 Event Registration Report</h3>
+            <p style="color: #5E718D; font-size: 0.88rem; margin-bottom: 16px;">Full roster of registered teams and solo participants grouped by event.</p>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-sm btn-secondary" onclick="exportReport('events', 'csv')">Export CSV</button>
+              <button class="btn btn-sm btn-glass" onclick="exportReport('events', 'pdf')">Print PDF</button>
+            </div>
+          </div>
+
+          <div class="ref-panel-box">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #0A1C3E; margin-bottom: 8px;">🎸 Accompanist & Crew Report</h3>
+            <p style="color: #5E718D; font-size: 0.88rem; margin-bottom: 16px;">External and student musical accompanists listed for stage verification.</p>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-sm btn-secondary" onclick="exportReport('crew', 'csv')">Export CSV</button>
+              <button class="btn btn-sm btn-glass" onclick="exportReport('crew', 'pdf')">Print PDF</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 8B: ACTIVITY LOGS
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-logs">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">System Activity Logs</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Audit trail of logins, registrations, submissions, approvals and staff actions.</p>
+          </div>
+          <input type="text" id="adminLogSearch" class="form-input-text" style="width: 260px;" onkeyup="IndepUI.renderLogView('adminLogsTableBody', { searchId: 'adminLogSearch' })">
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor & Role</th>
+                  <th>Category</th>
+                  <th>Action Details</th>
+                </tr>
+              </thead>
+              <tbody id="adminLogsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 9: WEBSITE & SYSTEM SETTINGS
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-settings">
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">System & Festival Settings</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;">Configure landing page contents, festival dates, registration restrictions and Developer Mode.</p>
+        </div>
+
+        <!-- Developer Mode Control Card -->
+        <div class="ref-panel-box" style="margin-bottom: 24px; border: 1.5px solid #D6E4F8; background: linear-gradient(105deg, #FFFFFF 0%, #F4F8FF 100%);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+            <div>
+              <h3 class="ref-panel-title" style="margin-bottom: 4px;">🛠️ Developer / Maintenance Mode</h3>
+              <p style="color: #5E718D; font-size: 0.9rem; margin: 0;">When enabled, <strong>Department, Submission Validator, and Attendance Operator logins are disabled</strong> and display a maintenance notice on the login page. Only Admin login remains active.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span id="devModeStatusBadge" class="status-pill approved">Disabled</span>
+              <button type="button" id="btnToggleDevMode" class="btn btn-primary" onclick="toggleDeveloperMode()">Enable Developer Mode</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+          <form class="ref-panel-box" onsubmit="event.preventDefault(); saveWebsiteSettings();">
+            <h3 class="ref-panel-title" style="margin-bottom: 16px;">Website Content</h3>
+            <div class="form-group-block">
+              <label class="form-label-bold">Festival Title <span style="color:#EF4444">*</span></label>
+              <input type="text" id="settingFestTitle" class="form-input-text" value="INDEP 2026" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Tagline <span style="color:#EF4444">*</span></label>
+              <input type="text" id="settingFestTagline" class="form-input-text" value="Where Talent Meets Celebration" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Festival Dates</label>
+              <input type="text" id="settingFestDates" class="form-input-text" value="24th & 25th January 2026">
+            </div>
+            <button type="submit" class="btn btn-primary">Save Website Settings</button>
+          </form>
+
+          <form class="ref-panel-box" onsubmit="event.preventDefault(); saveRuleSettings();">
+            <h3 class="ref-panel-title" style="margin-bottom: 16px;">Registration Rules & Limits</h3>
+            <div class="form-group-block">
+              <label class="form-label-bold">Max Events Allowed per Student</label>
+              <input type="number" id="settingMaxEvents" class="form-input-text" value="4" min="1" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Max Teams Allowed per Department per Event</label>
+              <input type="number" id="settingMaxTeams" class="form-input-text" value="1" min="1" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Registration Lock / Freeze</label>
+              <select id="settingSysStatus" class="form-input-text">
+                <option value="open">Registration Open</option>
+                <option value="closed">Registration Frozen / Locked</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary">Save Rules Configuration</button>
+              <button type="button" class="btn btn-secondary" onclick="syncAllToDatabase()">🔄 Sync Local Data to MySQL DB</button>
+              <button type="button" class="btn btn-secondary" style="color:#DC2626;border-color:#FECACA;" onclick="resetAllPortalData()">Reset Portal Data</button>
+            </div>
+          </form>
+
+          <form class="ref-panel-box" style="grid-column: 1 / -1;" onsubmit="event.preventDefault(); saveAdminCredentials();">
+            <h3 class="ref-panel-title" style="margin-bottom: 6px;">Admin Account Credentials</h3>
+            <p style="color:#5E718D;font-size:0.86rem;margin-bottom:16px;">Change the Central Admin User ID and Password used to sign in on the login page.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;">
+              <div class="form-group-block" style="margin-bottom:0;">
+                <label class="form-label-bold">Admin User ID <span style="color:#EF4444">*</span></label>
+                <input type="text" id="settingAdminUserId" class="form-input-text" required>
+              </div>
+              <div class="form-group-block" style="margin-bottom:0;">
+                <label class="form-label-bold">Current Password <span style="color:#EF4444">*</span></label>
+                <input type="password" id="settingAdminCurPass" class="form-input-text" required>
+              </div>
+              <div class="form-group-block" style="margin-bottom:0;">
+                <label class="form-label-bold">New Password (leave blank to keep)</label>
+                <input type="password" id="settingAdminNewPass" class="form-input-text">
+              </div>
+              <div class="form-group-block" style="margin-bottom:0;">
+                <label class="form-label-bold">Confirm New Password</label>
+                <input type="password" id="settingAdminConfirmPass" class="form-input-text">
+              </div>
+            </div>
+            <div style="margin-top:16px;">
+              <button type="submit" class="btn btn-primary">Update Admin Credentials</button>
+            </div>
+          </form>
+
+          <div class="ref-panel-box" style="grid-column: 1 / -1;">
+            <h3 class="ref-panel-title" style="margin-bottom: 8px;">Data Security, Auto-Backup &amp; Storage</h3>
+            <p style="color:#5E718D;font-size:0.88rem;margin-bottom:14px;">
+              Daily automated snapshots are saved to a protected server folder (14-day retention) whenever data is updated. You can also download a full backup anytime.
+            </p>
+            <div id="backupStorageStatusText" style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:12px;padding:12px 14px;font-size:0.86rem;color:#0A1C3E;margin-bottom:14px;">
+              Checking server storage &amp; backup status...
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="downloadFullBackup()">Download Full Backup (JSON)</button>
+              <button type="button" class="btn btn-secondary" onclick="runServerBackupNow()">Run Auto-Backup Now</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       MODALS FOR ADMIN ACTIONS
+       ========================================================================= -->
+
+  <!-- Modal: Create Department (Supports Single & Combined Departments) -->
+  <div class="portal-modal-backdrop" id="createDeptModal">
+    <div class="portal-modal-box">
+      <div class="portal-modal-header">
+        <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;">Register / Combine Department Account</h3>
+        <button type="button" style="border: none; background: transparent; font-size: 1.4rem; cursor: pointer;" onclick="closeCreateDeptModal()">✕</button>
+      </div>
+      <form onsubmit="submitCreateDept(event)">
+        <div class="portal-modal-body">
+          <div style="background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;padding:10px 14px;border-radius:12px;font-size:0.84rem;margin-bottom:14px;">
+            💡 <strong>Tip:</strong> Enter a department name to auto-generate its ID, or add multiple departments below to combine them under one shared ID & default password (e.g., <em>Biotech + Biochem</em>).
+          </div>
+
+          <div class="form-group-block">
+            <label class="form-label-bold">Department Name(s) <span style="color:#EF4444">*</span></label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="newDeptName" class="form-input-text" oninput="autoGenerateDeptId()">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addCombinedDeptChip()" title="Combine another department">+ Combine</button>
+            </div>
+            <div id="combinedDeptChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Login ID / Username <span style="color:#EF4444">*</span></label>
+              <input type="text" id="newDeptUsername" class="form-input-text" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Default Password <span style="color:#EF4444">*</span></label>
+              <input type="text" id="newDeptPassword" class="form-input-text" value="indep#2026" required>
+            </div>
+          </div>
+        </div>
+        <div class="portal-modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateDeptModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create ID & Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Event (with Photo Upload) -->
+  <div class="portal-modal-backdrop" id="createEventModal">
+    <div class="portal-modal-box">
+      <div class="portal-modal-header">
+        <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;">Create Cultural Event</h3>
+        <button type="button" style="border: none; background: transparent; font-size: 1.4rem; cursor: pointer;" onclick="closeCreateEventModal()">✕</button>
+      </div>
+      <form onsubmit="submitCreateEvent(event)">
+        <div class="portal-modal-body">
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Event Name</label>
+              <input type="text" id="newEvName" class="form-input-text" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Event Banner Photo</label>
+              <input type="file" id="newEvPhoto" class="form-input-text" accept="image/*">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Category</label>
+              <select id="newEvCategory" class="form-input-text">
+                <option value="On-stage">On-stage</option>
+                <option value="Off-stage">Off-stage</option>
+              </select>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Participation Type</label>
+              <select id="newEvType" class="form-input-text">
+                <option value="Individual">Individual</option>
+                <option value="Team">Team</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Date</label>
+              <input type="date" id="newEvDate" class="form-input-text" required value="2026-01-25">
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Time</label>
+              <input type="text" id="newEvTime" class="form-input-text" required>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Venue</label>
+              <input type="text" id="newEvVenue" class="form-input-text" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Duration</label>
+              <input type="text" id="newEvDuration" class="form-input-text">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Min Participants</label>
+              <input type="number" id="newEvMinPart" class="form-input-text" value="1" min="1">
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Max Participants</label>
+              <input type="number" id="newEvMaxPart" class="form-input-text" value="1" min="1">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Accompanists Allowed</label>
+              <select id="newEvAccAllowed" class="form-input-text">
+                <option value="false" selected>No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Max Accompanists</label>
+              <input type="number" id="newEvMaxAcc" class="form-input-text" value="0" min="0">
+            </div>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label-bold">Required Submission Formats (select one or more, or leave unchecked for None)</label>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="PDF"> PDF</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="MP3"> MP3</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="MP4"> MP4</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="WAV"> WAV</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="URL"> URL</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="DOCX"> DOCX</label>
+            </div>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label-bold">Description</label>
+            <textarea id="newEvDesc" class="form-input-text" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="portal-modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateEventModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Form Builder Modal -->
+  <div class="portal-modal-backdrop" id="formBuilderModal">
+    <div class="portal-modal-box">
+      <div class="portal-modal-header">
+        <div>
+          <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;">Registration Form Builder</h3>
+          <small style="color: #5E718D;" id="formBuilderEventTitle"></small>
+        </div>
+        <button style="border: none; background: transparent; font-size: 1.4rem; cursor: pointer;" onclick="document.getElementById('formBuilderModal').classList.remove('active')">✕</button>
+      </div>
+      <div class="portal-modal-body">
+        <div id="builderFieldsList"></div>
+
+        <form onsubmit="event.preventDefault(); addFormFieldFromBuilder();" style="background: #F8FAFD; border: 1.5px dashed #D6E4F8; border-radius: 14px; padding: 16px; margin-top: 16px;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #0A1C3E; margin-bottom: 10px;">+ Add New Field</h4>
+          <div class="form-row-2">
+            <input type="text" id="builderNewFieldLabel" class="form-input-text" required>
+            <select id="builderNewFieldType" class="form-input-text">
+              <option value="text">Short Text</option>
+              <option value="textarea">Long Text</option>
+              <option value="number">Number</option>
+              <option value="dropdown">Dropdown</option>
+              <option value="file">File Upload</option>
+              <option value="audio">Audio Upload</option>
+              <option value="video">Video Upload</option>
+              <option value="url">URL Submission</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary" style="margin-top: 8px;">Add Field</button>
+        </form>
+      </div>
+      <div class="portal-modal-footer">
+        <button class="btn btn-secondary" onclick="document.getElementById('formBuilderModal').classList.remove('active')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Submission File Preview Simulator -->
+  <div class="portal-modal-backdrop" id="submissionPreviewModal">
+    <div class="portal-modal-box">
+      <div class="portal-modal-header">
+        <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;" id="prevModalTitle">Submission Material Preview</h3>
+        <button style="border: none; background: transparent; font-size: 1.4rem; cursor: pointer;" onclick="document.getElementById('submissionPreviewModal').classList.remove('active')">✕</button>
+      </div>
+      <div class="portal-modal-body" id="prevModalBody">
+        <!-- Rendered preview -->
+      </div>
+      <div class="portal-modal-footer" id="prevModalFooter">
+        <!-- Actions -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Staff (Validator or Attendance Operator) -->
+  <div class="portal-modal-backdrop" id="createStaffModal">
+    <div class="portal-modal-box">
+      <div class="portal-modal-header">
+        <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;" id="staffModalTitle">Create Staff Account</h3>
+        <button type="button" style="border: none; background: transparent; font-size: 1.4rem; cursor: pointer;" onclick="closeCreateStaffModal()">✕</button>
+      </div>
+      <form onsubmit="submitCreateStaff(event)">
+        <input type="hidden" id="editStaffId" value="">
+        <div class="portal-modal-body">
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Staff Full Name <span style="color:#EF4444">*</span></label>
+              <input type="text" id="staffName" class="form-input-text" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Role <span style="color:#EF4444">*</span></label>
+              <select id="staffRole" class="form-input-text" onchange="toggleStaffRoleFields()">
+                <option value="validator">Submission Validator</option>
+                <option value="operator">Attendance Operator</option>
+                <option value="organiser">Organiser (View-Only Monitor)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Username <span style="color:#EF4444">*</span></label>
+              <input type="text" id="staffUsername" class="form-input-text" required>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Password <span style="color:#EF4444">*</span></label>
+              <input type="text" id="staffPassword" class="form-input-text" required>
+            </div>
+          </div>
+
+          <div class="form-group-block">
+            <label class="form-label-bold">Assign Specific Events</label>
+            <div id="staffEventCheckboxes" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:140px;overflow-y:auto;background:#F8FAFD;padding:10px;border-radius:12px;border:1px solid #E2ECF8;"></div>
+          </div>
+
+          <div id="staffValidatorFields">
+            <div class="form-group-block">
+              <label class="form-label-bold">Allowed Document Types</label>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;background:#F8FAFD;padding:10px;border-radius:12px;border:1px solid #E2ECF8;font-size:0.86rem;">
+                <label><input type="checkbox" class="staff-doctype-cb" value="audio" checked> Audio (MP3/WAV)</label>
+                <label><input type="checkbox" class="staff-doctype-cb" value="video" checked> Video (MP4)</label>
+                <label><input type="checkbox" class="staff-doctype-cb" value="script" checked> Scripts (PDF/DOCX)</label>
+                <label><input type="checkbox" class="staff-doctype-cb" value="all" checked> All Documents</label>
+              </div>
+            </div>
+            <div class="form-group-block">
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;font-weight:700;color:#0A1C3E;cursor:pointer;">
+                <input type="checkbox" id="staffAllowDownload" checked> Allow Validator to Download Submissions
+              </label>
+            </div>
+          </div>
+
+          <div id="staffOperatorFields" style="display:none;">
+            <div class="form-group-block">
+              <label class="form-label-bold">Assigned Event Desk / Venue</label>
+              <input type="text" id="staffDeskName" class="form-input-text">
+            </div>
+          </div>
+        </div>
+        <div class="portal-modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateStaffModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="staffModalSubmitBtn">Create Staff Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Event Album -->
+  <div class="portal-modal-backdrop" id="createAlbumModal">
+    <div class="portal-modal-box">
+      <div class="portal-modal-header">
+        <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;">Create Event Gallery Album</h3>
+        <button type="button" style="border: none; background: transparent; font-size: 1.4rem; cursor: pointer;" onclick="closeCreateAlbumModal()">✕</button>
+      </div>
+      <form onsubmit="submitCreateAlbum(event)">
+        <div class="portal-modal-body">
+          <div class="form-row-2">
+            <div class="form-group-block">
+              <label class="form-label-bold">Select Event <span style="color:#EF4444">*</span></label>
+              <select id="albumEventSelect" class="form-input-text" required></select>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label-bold">Display Order</label>
+              <input type="number" id="albumDisplayOrder" class="form-input-text" value="1" min="1">
+            </div>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label-bold">Album Description</label>
+            <textarea id="albumDescription" class="form-input-text" rows="2"></textarea>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label-bold">Upload Multiple Photos <span style="color:#EF4444">*</span></label>
+            <input type="file" id="albumPhotosInput" class="form-input-text" accept="image/*" multiple required>
+            <small style="color:#8E9BAE;">First uploaded photo will be set as the initial cover image (you can change it anytime).</small>
+          </div>
+          <div style="display:flex;gap:18px;font-size:0.88rem;font-weight:700;color:#0A1C3E;">
+            <label><input type="checkbox" id="albumPublished" checked> Publish on Landing Page</label>
+            <label><input type="checkbox" id="albumAllowDownload" checked> Allow Photo Downloads</label>
+          </div>
+        </div>
+        <div class="portal-modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateAlbumModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create & Upload Album</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="assets/js/data-store.js?v=20261204g"></script>
+  <script src="assets/js/portal-ui.js?v=20261204g"></script>
+  <script src="assets/js/admin-portal.js?v=20261204g"></script>
+  <script>
+    async function adminLogout() {
+      const ok = await IndepUI.confirm({
+        title: 'Logout Confirmation',
+        message: 'Are you sure you want to log out of the Central Admin Portal?',
+        confirmText: 'Logout',
+        danger: true
+      });
+      if (ok) {
+        IndepDataEngine.logActivity('Administrator logged out', 'auth', 'Administrator', 'admin');
+        IndepDataEngine.setCurrentUser(null);
+        window.location.href = 'login.html';
+      }
+    }
+
+    function clearAllNotifs() {
+      IndepDataEngine.set('NOTIFICATIONS', []);
+      document.getElementById('notifItemsContainer').innerHTML = '<div style="color: #8E9BAE; padding: 12px; text-align: center;">No alerts at this time.</div>';
+      const badge = document.getElementById('notifBadgeDot');
+      if (badge) badge.style.display = 'none';
+      IndepUI.toast('All notifications cleared.', 'info');
+    }
+  </script>
+</body>
+</html>
