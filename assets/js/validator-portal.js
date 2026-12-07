@@ -125,6 +125,10 @@ function renderValidatorSubmissions() {
     const matchStatus = statusFilter === 'all' || s.status === statusFilter;
     const matchQuery = !query || (s.fileName || '').toLowerCase().includes(query) || (s.eventName || s.event || '').toLowerCase().includes(query) || (s.departmentName || s.department || '').toLowerCase().includes(query);
     return matchStatus && matchQuery;
+  }).sort((a, b) => {
+    const ta = new Date(a.submittedAt || a.date || 0).getTime() || 0;
+    const tb = new Date(b.submittedAt || b.date || 0).getTime() || 0;
+    return ta - tb;
   });
 
   if (filtered.length === 0) {
@@ -132,10 +136,10 @@ function renderValidatorSubmissions() {
     return;
   }
 
-  tbody.innerHTML = filtered.map(s => `
+  tbody.innerHTML = filtered.map((s, idx) => `
     <tr>
       <td>
-        <div style="font-weight:700;color:#0A1C3E;">${s.fileName}</div>
+        <div style="font-weight:700;color:#0A1C3E;"><span class="status-pill correction" style="font-size:0.7rem;padding:2px 7px;margin-right:6px;">#${idx + 1}</span>${s.fileName}</div>
         <small style="color:#8E9BAE;">${s.fileSize || '—'} • ${s.fileCategory || s.format || 'Document'}</small>
       </td>
       <td>${s.eventName || s.event}</td>

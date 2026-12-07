@@ -91,7 +91,9 @@ $ALLOWED_KEYS = [
     'ATTENDANCE',
     'NOTIFICATIONS',
     'ACTIVITIES',
-    'SETTINGS'
+    'SETTINGS',
+    'JUDGE_RUBRICS',
+    'JUDGE_SCORES'
 ];
 
 $action = $_GET['action'] ?? '';
@@ -353,7 +355,40 @@ function reconcileWithRelational(PDO $pdo, string $key, array $decoded): array {
         return $id !== '' && isset($idSet[$id]);
     }));
 
-    if (count($filtered) !== count($decoded)) {
+    $changed = (count($filtered) !== count($decoded));
+
+    // Also sync direct relational MySQL edits (e.g. password/status changed in phpMyAdmin) back into DEPARTMENTS
+    if ($key === 'DEPARTMENTS') {
+        $relRows = $pdo->query("SELECT id, password, status, first_login FROM departments")->fetchAll(PDO::FETCH_ASSOC);
+        $relById = [];
+        foreach ($relRows as $rr) {
+            $relById[(string)$rr['id']] = $rr;
+        }
+        foreach ($filtered as &$item) {
+            $id = (string)($item['id'] ?? '');
+            if (isset($relById[$id])) {
+                $rr = $relById[$id];
+                $relPass = (string)($rr['password'] ?? '');
+                if ($relPass !== '' && $relPass !== (string)($item['tempPassword'] ?? $item['password'] ?? '')) {
+                    $item['tempPassword'] = $relPass;
+                    $item['password'] = $relPass;
+                    $changed = true;
+                }
+                if (!empty($rr['status']) && $rr['status'] !== ($item['status'] ?? '')) {
+                    $item['status'] = $rr['status'];
+                    $changed = true;
+                }
+                $relFirst = (bool)$rr['first_login'];
+                if ($relFirst !== (bool)($item['firstLogin'] ?? false)) {
+                    $item['firstLogin'] = $relFirst;
+                    $changed = true;
+                }
+            }
+        }
+        unset($item);
+    }
+
+    if ($changed) {
         $upd = $pdo->prepare('UPDATE indep_collections SET payload = :p WHERE collection_key = :k');
         $upd->execute([':k' => $key, ':p' => json_encode($filtered, JSON_UNESCAPED_UNICODE)]);
     }
@@ -372,6 +407,23 @@ try {
             'database' => DB_NAME,
             'tables_ready' => true
         ]);
+        exit;
+    }
+
+    if ($action === 'load_auth' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+        ensureReferenceSeeded($pdo);
+        $stmt = $pdo->query("SELECT collection_key, payload FROM indep_collections WHERE collection_key IN ('DEPARTMENTS','STAFF_USERS','SETTINGS')");
+        $rows = $stmt->fetchAll();
+        $data = [];
+        foreach ($rows as $row) {
+            $decoded = json_decode($row['payload'], true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $data[$row['collection_key']] = is_array($decoded)
+                    ? reconcileWithRelational($pdo, $row['collection_key'], $decoded)
+                    : $decoded;
+            }
+        }
+        echo json_encode(['success' => true, 'data' => $data]);
         exit;
     }
 

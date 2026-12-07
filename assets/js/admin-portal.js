@@ -89,6 +89,7 @@ function renderActiveModule(moduleId) {
     case 'mod-submissions': renderSubmissionModule(); break;
     case 'mod-announcements': renderAnnouncementModule(); break;
     case 'mod-staff': renderStaffModule(); break;
+    case 'mod-judges': renderJudgesModule(); break;
     case 'mod-gallery': renderGalleryModule(); break;
     case 'mod-reports': renderReportsModule(); break;
     case 'mod-logs': IndepUI.renderLogView('adminLogsTableBody', { searchId: 'adminLogSearch' }); break;
@@ -297,7 +298,9 @@ window.resetDeptPassword = async function(deptId) {
     });
     if (!res || !res.pwd) return;
     dept.tempPassword = res.pwd;
+    dept.password = res.pwd;
     IndepDataEngine.set('DEPARTMENTS', depts);
+    await IndepDataEngine.pushKeyToServer('DEPARTMENTS', depts);
     IndepDataEngine.logActivity(`Reset password for ${dept.name}`, 'department', 'Administrator', 'admin');
     IndepUI.toast(`Password updated for ${dept.name}: ${res.pwd}`, 'success', 'Password Reset');
     renderDepartmentModule();
@@ -796,7 +799,7 @@ window.editEventDetails = function(eventId) {
   const ev = events.find(e => e.id === eventId);
   if (!ev) return;
 
-  const fmtOptions = ['PDF', 'MP3', 'MP4', 'WAV', 'URL', 'DOCX'];
+  const fmtOptions = ['PDF', 'MP3', 'MP4', 'WAV', 'URL', 'TEXT', 'DOCX'];
   const curDoc = String(ev.docFormatRequired || 'None');
   const activeFmts = fmtOptions.filter(fmt => new RegExp(`\\b${fmt}\\b`, 'i').test(curDoc));
 
@@ -951,7 +954,45 @@ window.editEventRules = window.editEventDetails;
 // -----------------------------------------------------------------------------
 // 4. REGISTRATION MANAGEMENT
 // -----------------------------------------------------------------------------
+function renderGlobalRegistrationState() {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  const enabled = settings.deptEventsRegistrationEnabled !== false;
+  const badge = document.getElementById('globalRegStatusBadge');
+  const btn = document.getElementById('btnToggleGlobalReg');
+  if (badge) {
+    badge.innerText = enabled ? 'Dept Events: Enabled' : 'Dept Events: Disabled';
+    badge.className = `status-pill ${enabled ? 'approved' : 'rejected'}`;
+  }
+  if (btn) {
+    btn.className = 'btn btn-primary';
+    btn.innerText = enabled ? 'Disable Dept Events' : 'Enable Dept Events';
+    btn.style.background = enabled ? '' : 'linear-gradient(135deg,#EF4444,#DC2626)';
+    btn.style.color = '';
+  }
+}
+
+window.toggleGlobalEventRegistration = function() {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  const currentlyEnabled = settings.deptEventsRegistrationEnabled !== false;
+  settings.deptEventsRegistrationEnabled = !currentlyEnabled;
+  IndepDataEngine.set('SETTINGS', settings);
+  renderGlobalRegistrationState();
+  IndepDataEngine.logActivity(
+    `Admin ${settings.deptEventsRegistrationEnabled ? 'ENABLED' : 'DISABLED'} Department Events Registration view`,
+    'settings',
+    'Administrator',
+    'admin'
+  );
+  IndepUI.toast(
+    settings.deptEventsRegistrationEnabled
+      ? 'Department Events & Registration are now VISIBLE and ENABLED.'
+      : 'Department Events & Registration are now HIDDEN from Department view.',
+    settings.deptEventsRegistrationEnabled ? 'success' : 'warning'
+  );
+};
+
 function renderRegistrationModule(filterList = null) {
+  renderGlobalRegistrationState();
   const eventSelect = document.getElementById('regEventFilter');
   if (eventSelect) {
     const prevEv = eventSelect.value || 'all';
@@ -1206,23 +1247,32 @@ function renderSubmissionModule() {
         return slots.map(slot => {
           const fmtKey = slot ? slot.toLowerCase() : '';
           const fmtCfg = (fmtKey && ev.submissionDeadlinesByFormat && ev.submissionDeadlinesByFormat[fmtKey]) || null;
+          const subEnabled = fmtCfg
+            ? (fmtCfg.submissionEnabled !== undefined ? Boolean(fmtCfg.submissionEnabled) : Boolean(ev.submissionEnabled))
+            : Boolean(ev.submissionEnabled);
           const enabled = fmtCfg ? Boolean(fmtCfg.enabled) : Boolean(ev.submissionDeadlineEnabled);
           const dt = fmtCfg ? (fmtCfg.at || '') : (ev.submissionDeadlineAt || '');
           const passed = enabled && dt && Date.now() > new Date(dt).getTime();
           const suffix = fmtKey ? `_${fmtKey}` : '';
           const label = slot ? `${ev.name} — <span style="color:#1A64F0;">${slot}</span>` : ev.name;
+          const pillClass = !subEnabled ? 'rejected' : (enabled ? (passed ? 'rejected' : 'pending') : 'approved');
+          const pillText = !subEnabled ? 'Upload Disabled' : (enabled ? (passed ? 'Closed' : 'Open (Deadline)') : 'Open');
           return `
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#F8FAFD;border:1px solid #E2ECF8;border-radius:12px;">
               <div style="min-width:210px;">
                 <strong style="color:#0A1C3E;font-size:0.9rem;">${label}</strong>
-                <span class="status-pill ${enabled ? (passed ? 'rejected' : 'pending') : 'approved'}" style="margin-left:8px;">
-                  ${enabled ? (passed ? 'Closed' : 'Deadline Active') : 'Open'}
+                <span class="status-pill ${pillClass}" style="margin-left:8px;">
+                  ${pillText}
                 </span>
               </div>
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:700;color:#1A64F0;cursor:pointer;">
+                  <input type="checkbox" id="evDlAllow_${ev.id}${suffix}" ${subEnabled ? 'checked' : ''} style="width:16px;height:16px;accent-color:#1A64F0;">
+                  Enable Submission
+                </label>
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:600;color:#0A1C3E;cursor:pointer;">
                   <input type="checkbox" id="evDlEnabled_${ev.id}${suffix}" ${enabled ? 'checked' : ''} style="width:16px;height:16px;accent-color:#1A64F0;">
-                  Enable
+                  Deadline
                 </label>
                 <input type="datetime-local" id="evDlAt_${ev.id}${suffix}" value="${dt}" class="form-input-text" style="width:auto;padding:6px 10px;font-size:0.82rem;">
                 <button type="button" class="btn btn-sm btn-primary" onclick="saveEventSubmissionDeadline('${ev.id}', '${fmtKey}')">Save</button>
@@ -1279,6 +1329,7 @@ function renderSubmissionModule() {
 
 window.saveEventSubmissionDeadline = function(eventId, fmtKey = '') {
   const suffix = fmtKey ? `_${fmtKey}` : '';
+  const subEnabled = Boolean(document.getElementById(`evDlAllow_${eventId}${suffix}`)?.checked);
   const enabled = Boolean(document.getElementById(`evDlEnabled_${eventId}${suffix}`)?.checked);
   const dt = document.getElementById(`evDlAt_${eventId}${suffix}`)?.value || '';
   if (enabled && !dt) {
@@ -1290,21 +1341,22 @@ window.saveEventSubmissionDeadline = function(eventId, fmtKey = '') {
 
   if (fmtKey) {
     ev.submissionDeadlinesByFormat = ev.submissionDeadlinesByFormat || {};
-    ev.submissionDeadlinesByFormat[fmtKey] = { enabled, at: dt };
+    ev.submissionDeadlinesByFormat[fmtKey] = { enabled, at: dt, submissionEnabled: subEnabled };
   } else {
+    ev.submissionEnabled = subEnabled;
     ev.submissionDeadlineEnabled = enabled;
     ev.submissionDeadlineAt = dt;
   }
   const label = fmtKey ? `${ev.name} (${fmtKey.toUpperCase()})` : ev.name;
   IndepDataEngine.set('EVENTS', events);
   IndepDataEngine.logActivity(
-    enabled ? `Submission deadline set for ${label}: ${dt.replace('T', ' ')}` : `Submission deadline disabled for ${label}`,
+    `Updated submission settings for ${label}: ${subEnabled ? 'Enabled for Dept' : 'Disabled'}${enabled ? `, Deadline ${dt.replace('T', ' ')}` : ''}`,
     'settings',
     'Administrator',
     'admin'
   );
   renderSubmissionModule();
-  IndepUI.toast(enabled ? `Deadline saved for ${label}!` : `Deadline disabled for ${label}.`, 'success');
+  IndepUI.toast(`Submission settings saved for ${label}!`, 'success');
 };
 
 window.saveSubmissionSizeLimit = function() {
@@ -1333,13 +1385,22 @@ window.previewSubmissionFile = async function(subId) {
   const isPdf = ext === 'pdf' || ft.includes('pdf');
   const isAudio = ['mp3', 'wav', 'ogg'].includes(ext) || ft.startsWith('audio/');
   const isVideo = ['mp4', 'webm', 'mov', 'm4v'].includes(ext) || ft.startsWith('video/');
-  const isUrl = (sub.format || '').toUpperCase() === 'URL' || ft === 'text/url' || (!isPdf && !isAudio && !isVideo && /^https?:\/\//i.test(sub.fileUrl || sub.fileName || ''));
-  const resolvedUrl = (!isUrl && sub.fileUrl && window.IndepUI && IndepUI.resolveFileUrl)
+  const isText = (sub.format || '').toUpperCase() === 'TEXT' || ft === 'text/plain' || Boolean(sub.submittedText);
+  const isUrl = !isText && ((sub.format || '').toUpperCase() === 'URL' || ft === 'text/url' || (!isPdf && !isAudio && !isVideo && /^https?:\/\//i.test(sub.fileUrl || sub.fileName || '')));
+  const resolvedUrl = (!isUrl && !isText && sub.fileUrl && window.IndepUI && IndepUI.resolveFileUrl)
     ? await IndepUI.resolveFileUrl(sub.fileUrl)
     : (sub.fileUrl || '');
 
   let mediaPreviewHtml = '';
-  if (isUrl && (sub.fileUrl || sub.fileName)) {
+  if (isText) {
+    const safeText = String(sub.submittedText || sub.fileName || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    mediaPreviewHtml = `
+      <div style="background:#0A1C3E;color:#FFFFFF;border-radius:14px;padding:18px;margin-bottom:14px;">
+        <div style="font-size:0.78rem;color:#93C5FD;font-weight:700;margin-bottom:6px;">SONG / TUNE REGISTRATION DETAILS</div>
+        <div style="white-space:pre-wrap;font-size:0.95rem;line-height:1.5;color:#F8FAFC;">${safeText}</div>
+      </div>
+    `;
+  } else if (isUrl && (sub.fileUrl || sub.fileName)) {
     const targetUrl = sub.fileUrl || sub.fileName;
     mediaPreviewHtml = `
       <div style="background:#0A1C3E;color:#FFFFFF;border-radius:14px;padding:18px;margin-bottom:14px;">
@@ -1552,6 +1613,303 @@ window.deleteAnnouncement = async function(annId) {
 };
 
 // -----------------------------------------------------------------------------
+// 6B. JUDGE RUBRICS, OVERALL SCORES & SHIFT-WISE PRIZES
+// -----------------------------------------------------------------------------
+const DEFAULT_ADMIN_RUBRICS = [
+  { id: 'crit_1', criterion: 'Creativity & Originality', maxScore: 25 },
+  { id: 'crit_2', criterion: 'Presentation & Performance', maxScore: 25 },
+  { id: 'crit_3', criterion: 'Theme & Content Relevance', maxScore: 25 },
+  { id: 'crit_4', criterion: 'Overall Impact', maxScore: 25 }
+];
+
+function computeScoredEntriesWithPrizes() {
+  const scores = IndepDataEngine.get('JUDGE_SCORES') || [];
+  const depts = IndepDataEngine.get('DEPARTMENTS') || [];
+
+  const grouped = new Map();
+  scores.forEach(s => {
+    const key = `${s.eventId}::${s.registrationId}`;
+    if (!grouped.has(key)) {
+      const dept = depts.find(d => d.id === s.departmentId || d.name === s.departmentName);
+      const shift = s.shift || (dept?.shift) || (String(dept?.username || '').startsWith('s2_') ? 'Shift II' : 'Shift I');
+      grouped.set(key, {
+        eventId: s.eventId,
+        eventName: s.eventName,
+        registrationId: s.registrationId,
+        departmentId: s.departmentId,
+        departmentName: s.departmentName,
+        shift,
+        lotNumber: s.lotNumber || '—',
+        maxPossible: s.maxPossible || 100,
+        judgeScores: [],
+        judges: []
+      });
+    }
+    const g = grouped.get(key);
+    g.judgeScores.push(Number(s.totalScore) || 0);
+    g.judges.push(`${s.judgeName || 'Judge'} (${s.totalScore})`);
+  });
+
+  const entries = Array.from(grouped.values()).map(g => {
+    const avg = g.judgeScores.reduce((a, b) => a + b, 0) / Math.max(1, g.judgeScores.length);
+    return { ...g, avgScore: Math.round(avg * 100) / 100, prizeRank: 0, prizeLabel: '—', prizePoints: 0 };
+  });
+
+  const buckets = new Map();
+  entries.forEach(e => {
+    const bk = `${e.eventId}::${e.shift}`;
+    if (!buckets.has(bk)) buckets.set(bk, []);
+    buckets.get(bk).push(e);
+  });
+
+  buckets.forEach(list => {
+    list.sort((a, b) => b.avgScore - a.avgScore);
+    const ptsMap = { 1: 5, 2: 3, 3: 1 };
+    const lblMap = { 1: '1st Prize', 2: '2nd Prize', 3: '3rd Prize' };
+    let prevScore = null;
+    let currentRank = 0;
+    list.forEach((item, idx) => {
+      if (item.avgScore <= 0) return;
+      if (prevScore === null || item.avgScore < prevScore) {
+        currentRank = idx + 1;
+        prevScore = item.avgScore;
+      }
+      if (currentRank <= 3) {
+        item.prizeRank = currentRank;
+        item.prizeLabel = lblMap[currentRank];
+        item.prizePoints = ptsMap[currentRank];
+      }
+    });
+  });
+
+  return entries;
+}
+
+function renderJudgesModule() {
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const rubSel = document.getElementById('judgeAdminRubricEvent');
+  const scrSel = document.getElementById('judgeAdminScoreEvent');
+  if (rubSel) {
+    const prev = rubSel.value;
+    rubSel.innerHTML = events.map(e => `<option value="${e.id}" ${prev === e.id ? 'selected' : ''}>${e.name}</option>`).join('');
+  }
+  if (scrSel) {
+    const prev = scrSel.value || 'all';
+    scrSel.innerHTML = '<option value="all">All Events</option>' +
+      events.map(e => `<option value="${e.id}" ${prev === e.id ? 'selected' : ''}>${e.name}</option>`).join('');
+  }
+  loadRubricsForEvent();
+  renderConfiguredRubricsSummary();
+  renderAdminJudgeDirectory();
+  renderAdminJudgeScores();
+}
+
+function renderConfiguredRubricsSummary() {
+  const listEl = document.getElementById('judgeConfiguredRubricsList');
+  const badgeEl = document.getElementById('judgeConfiguredCountBadge');
+  if (!listEl) return;
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const allRubrics = IndepDataEngine.get('JUDGE_RUBRICS') || {};
+  const configured = events.filter(e => Array.isArray(allRubrics[e.id]) && allRubrics[e.id].length > 0);
+  if (badgeEl) badgeEl.innerText = `${configured.length} / ${events.length} Configured`;
+
+  if (configured.length === 0) {
+    listEl.innerHTML = '<span style="color:#8E9BAE;font-size:0.84rem;">No custom event rubrics saved yet (default 4 criteria = 100 pts applies until saved).</span>';
+    return;
+  }
+
+  listEl.innerHTML = configured.map(e => {
+    const crits = allRubrics[e.id];
+    const maxPts = crits.reduce((s, c) => s + (parseInt(c.maxScore, 10) || 0), 0);
+    return `
+      <button type="button" onclick="const sel=document.getElementById('judgeAdminRubricEvent'); if(sel){sel.value='${e.id}'; loadRubricsForEvent();}" style="background:#EFF6FF;border:1px solid #BFDBFE;color:#0A1C3E;border-radius:10px;padding:6px 12px;font-size:0.82rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+        <span>${e.name}</span>
+        <span style="color:#1A64F0;">(${crits.length} criteria • ${maxPts} pts)</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderAdminJudgeDirectory() {
+  const tbody = document.getElementById('judgeAdminAllottedBody');
+  if (!tbody) return;
+  const judges = (IndepDataEngine.get('STAFF_USERS') || []).filter(s => s.role === 'judge');
+  const events = IndepDataEngine.get('EVENTS') || [];
+
+  if (judges.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:18px;color:#8E9BAE;">No judges created yet. Click "+ Add / Assign Judge" to create one.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = judges.map(j => {
+    const assigned = j.assignedEvents || [];
+    const evNames = assigned.length === 0
+      ? '<span class="status-pill approved">All Events</span>'
+      : assigned.map(eid => {
+          const ev = events.find(e => e.id === eid);
+          return `<span class="status-pill correction" style="margin:2px;">${ev ? ev.name : eid}</span>`;
+        }).join(' ');
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700;color:#0A1C3E;">${j.name}</div>
+          <small style="font-family:monospace;color:#1A64F0;">${j.username}</small>
+        </td>
+        <td><span class="status-pill ${j.status === 'active' ? 'approved' : 'rejected'}">${j.status === 'active' ? 'Active' : 'Inactive'}</span></td>
+        <td style="max-width:420px;">${evNames}</td>
+        <td>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="openCreateStaffModal('${j.id}')">Edit Events</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+window.loadRubricsForEvent = function() {
+  const evId = document.getElementById('judgeAdminRubricEvent')?.value;
+  const container = document.getElementById('judgeRubricRows');
+  if (!evId || !container) return;
+
+  const allRubrics = IndepDataEngine.get('JUDGE_RUBRICS') || {};
+  const list = (Array.isArray(allRubrics[evId]) && allRubrics[evId].length > 0) ? allRubrics[evId] : DEFAULT_ADMIN_RUBRICS;
+  container.innerHTML = '';
+  list.forEach(c => addRubricCriterionRow(c.criterion, c.maxScore, c.id));
+  updateRubricTotalBadge();
+};
+
+function updateRubricTotalBadge() {
+  const badge = document.getElementById('judgeAdminRubricTotalBadge');
+  if (!badge) return;
+  let total = 0;
+  document.querySelectorAll('#judgeRubricRows .rubric-max-inp').forEach(inp => {
+    total += parseInt(inp.value, 10) || 0;
+  });
+  badge.innerText = `Total: ${total} pts`;
+}
+
+window.addRubricCriterionRow = function(name = '', maxScore = 25, critId = '') {
+  const container = document.getElementById('judgeRubricRows');
+  if (!container) return;
+  const row = document.createElement('div');
+  row.className = 'rubric-row';
+  row.style.cssText = 'display:flex;gap:10px;align-items:center;background:#F8FAFD;padding:8px 12px;border-radius:10px;border:1px solid #E2ECF8;';
+  row.setAttribute('data-crit-id', critId || ('crit_' + Date.now() + '_' + Math.floor(Math.random() * 1000)));
+  row.innerHTML = `
+    <input type="text" class="form-input-text rubric-name-inp" value="${String(name).replace(/"/g, '&quot;')}" required style="flex:1;padding:6px 10px;font-size:0.86rem;">
+    <input type="number" class="form-input-text rubric-max-inp" min="1" max="500" value="${parseInt(maxScore, 10) || 25}" required style="width:90px;padding:6px 10px;font-size:0.86rem;text-align:center;">
+    <span style="font-size:0.8rem;color:#64748B;font-weight:700;">pts</span>
+    <button type="button" class="btn-icon delete" onclick="this.parentElement.remove(); updateRubricTotalBadge();" title="Remove Criterion">✕</button>
+  `;
+  row.querySelector('.rubric-max-inp').addEventListener('input', updateRubricTotalBadge);
+  container.appendChild(row);
+  updateRubricTotalBadge();
+};
+
+window.saveEventRubrics = function() {
+  const evId = document.getElementById('judgeAdminRubricEvent')?.value;
+  if (!evId) return;
+  const rows = document.querySelectorAll('#judgeRubricRows .rubric-row');
+  const criteria = [];
+  for (const r of rows) {
+    const criterion = (r.querySelector('.rubric-name-inp')?.value || '').trim();
+    const maxScore = parseInt(r.querySelector('.rubric-max-inp')?.value || '', 10);
+    if (!criterion || isNaN(maxScore) || maxScore < 1) {
+      return IndepUI.toast('Each rubric criterion needs a name and a max score of at least 1.', 'warning');
+    }
+    criteria.push({ id: r.getAttribute('data-crit-id'), criterion, maxScore });
+  }
+  if (criteria.length === 0) {
+    return IndepUI.toast('Add at least one rubric criterion.', 'warning');
+  }
+  const allRubrics = IndepDataEngine.get('JUDGE_RUBRICS') || {};
+  allRubrics[evId] = criteria;
+  IndepDataEngine.set('JUDGE_RUBRICS', allRubrics);
+  const ev = (IndepDataEngine.get('EVENTS') || []).find(e => e.id === evId);
+  renderConfiguredRubricsSummary();
+  IndepDataEngine.logActivity(`Admin updated judging rubrics for ${ev ? ev.name : evId}`, 'judge', 'Administrator', 'admin');
+  IndepUI.toast(`Rubrics saved for ${ev ? ev.name : 'event'}!`, 'success');
+};
+
+window.renderAdminJudgeScores = function() {
+  const evFilter = document.getElementById('judgeAdminScoreEvent')?.value || 'all';
+  const shiftFilter = document.getElementById('judgeAdminScoreShift')?.value || 'all';
+  const tbody = document.getElementById('judgeAdminScoresBody');
+  const entries = computeScoredEntriesWithPrizes();
+
+  if (tbody) {
+    const filtered = entries.filter(e =>
+      (evFilter === 'all' || e.eventId === evFilter) &&
+      (shiftFilter === 'all' || e.shift === shiftFilter)
+    ).sort((a, b) => {
+      const evCmp = String(a.eventName).localeCompare(String(b.eventName));
+      if (evCmp !== 0) return evCmp;
+      if (a.shift !== b.shift) return a.shift.localeCompare(b.shift);
+      return b.avgScore - a.avgScore;
+    });
+
+    tbody.innerHTML = filtered.length === 0
+      ? `<tr><td colspan="7" style="text-align:center;padding:24px;color:#8E9BAE;">No judge scores recorded yet.</td></tr>`
+      : filtered.map(e => `
+          <tr>
+            <td><strong>${e.eventName}</strong></td>
+            <td><span class="status-pill correction">${e.lotNumber !== '—' ? 'Lot ' + e.lotNumber : '—'}</span></td>
+            <td>${e.departmentName}</td>
+            <td><span class="status-pill ${e.shift === 'Shift I' ? 'approved' : 'pending'}">${e.shift}</span></td>
+            <td><strong style="color:#0A1C3E;">${e.avgScore} / ${e.maxPossible}</strong></td>
+            <td>
+              ${e.prizeRank > 0
+                ? `<span class="status-pill approved">${e.prizeLabel} (${e.prizePoints} pts)</span>`
+                : `<span style="color:#94A3B8;">—</span>`}
+            </td>
+            <td style="font-size:0.8rem;color:#475569;">${e.judges.join(', ')}</td>
+          </tr>
+        `).join('');
+  }
+
+  const renderTally = (shiftName, targetId) => {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const byDept = new Map();
+    entries.filter(e => e.shift === shiftName && e.prizeRank > 0).forEach(e => {
+      if (!byDept.has(e.departmentName)) {
+        byDept.set(e.departmentName, { name: e.departmentName, p1: 0, p2: 0, p3: 0, pts: 0 });
+      }
+      const d = byDept.get(e.departmentName);
+      if (e.prizeRank === 1) d.p1++;
+      if (e.prizeRank === 2) d.p2++;
+      if (e.prizeRank === 3) d.p3++;
+      d.pts += e.prizePoints;
+    });
+    const ranked = Array.from(byDept.values()).sort((a, b) => b.pts - a.pts || b.p1 - a.p1);
+    el.innerHTML = ranked.length === 0
+      ? `<tr><td colspan="6" style="text-align:center;padding:16px;color:#8E9BAE;">No prizes awarded yet for ${shiftName}.</td></tr>`
+      : ranked.map((d, i) => `
+          <tr>
+            <td><strong>${i + 1}</strong></td>
+            <td><strong>${d.name}</strong></td>
+            <td>${d.p1}</td>
+            <td>${d.p2}</td>
+            <td>${d.p3}</td>
+            <td><strong style="color:#1A64F0;">${d.pts}</strong></td>
+          </tr>
+        `).join('');
+  };
+
+  renderTally('Shift I', 'judgeShift1TallyBody');
+  renderTally('Shift II', 'judgeShift2TallyBody');
+};
+
+window.exportJudgeScoresCSV = function() {
+  const entries = computeScoredEntriesWithPrizes();
+  if (entries.length === 0) return IndepUI.toast('No judge scores to export yet.', 'warning');
+  const headers = ['Event', 'Lot No', 'Department', 'Shift', 'Score', 'Max Score', 'Prize', 'Championship Points', 'Judges'];
+  const rows = entries.map(e => [
+    e.eventName, e.lotNumber, e.departmentName, e.shift, e.avgScore, e.maxPossible, e.prizeLabel, e.prizePoints, e.judges.join('; ')
+  ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+  downloadFile([headers.join(','), ...rows].join('\n'), 'indep2026-judge-scores.csv', 'text/csv');
+};
+
+// -----------------------------------------------------------------------------
 // 6B. STAFF & ACCESS MANAGEMENT (Validators & Attendance Operators)
 // -----------------------------------------------------------------------------
 function renderStaffModule() {
@@ -1574,10 +1932,10 @@ function renderStaffModule() {
     });
     const roleLabel = s.role === 'validator'
       ? 'Submission Validator'
-      : (s.role === 'organiser' ? 'Organiser (View Only)' : 'Attendance Operator');
+      : (s.role === 'organiser' ? 'Organiser (View Only)' : (s.role === 'judge' ? 'Event Judge' : 'Attendance Operator'));
     const permSummary = s.role === 'validator'
       ? `Docs: ${(s.assignedDocTypes || ['all']).join(', ').toUpperCase()} • ${s.allowDownload ? 'Download Allowed' : 'View Only'}`
-      : (s.role === 'organiser' ? 'Read-Only: Summary, Registrations, Submissions, Attendance' : `Desk: ${s.deskName || 'Event Desk'}`);
+      : (s.role === 'organiser' ? 'Read-Only: Summary, Registrations, Submissions, Attendance' : (s.role === 'judge' ? 'Rubric Scoring for Assigned Events' : `Desk: ${s.deskName || 'Event Desk'}`));
 
     return `
       <tr>
@@ -2062,6 +2420,39 @@ window.toggleDeveloperMode = function(forceVal = null) {
   );
 };
 
+window.toggleFirstLoginSetup = function() {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  settings.requireFirstLoginSetup = !Boolean(settings.requireFirstLoginSetup);
+  IndepDataEngine.set('SETTINGS', settings);
+  IndepDataEngine.logActivity(
+    `First-Login Department Setup Popup ${settings.requireFirstLoginSetup ? 'ENABLED' : 'DISABLED'}`,
+    'settings',
+    'Administrator',
+    'admin'
+  );
+  renderFirstLoginSetupState();
+  IndepUI.toast(
+    settings.requireFirstLoginSetup
+      ? 'First-Login Setup Popup ENABLED for departments.'
+      : 'First-Login Setup Popup DISABLED.',
+    settings.requireFirstLoginSetup ? 'info' : 'success'
+  );
+};
+
+function renderFirstLoginSetupState() {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  const enabled = Boolean(settings.requireFirstLoginSetup);
+  const badge = document.getElementById('firstLoginSetupBadge');
+  const btn = document.getElementById('btnToggleFirstLoginSetup');
+  if (badge) {
+    badge.innerText = enabled ? 'Enabled' : 'Disabled';
+    badge.className = `status-pill ${enabled ? 'approved' : 'rejected'}`;
+  }
+  if (btn) {
+    btn.innerText = enabled ? 'Disable Setup Popup' : 'Enable Setup Popup';
+  }
+}
+
 function renderSettingsModule() {
   const settings = IndepDataEngine.get('SETTINGS') || {};
   const festTitle = document.getElementById('settingFestTitle') || document.getElementById('setFestTitle');
@@ -2082,6 +2473,7 @@ function renderSettingsModule() {
     if (el) el.value = '';
   });
   renderDeveloperModeState();
+  renderFirstLoginSetupState();
   loadBackupStorageStatus();
 }
 

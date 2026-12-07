@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Judge Evaluation Portal | INDEP 2026 - St. Joseph's College</title>
+  <link rel="icon" type="image/png" href="Img/logo-optimized.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261207k">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261207k">
+</head>
+<body class="portal-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="portal-sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <img src="Img/logo-optimized.png" alt="St. Joseph's College Crest" class="sidebar-logo-img">
+        <div class="sidebar-brand-text">
+          <h2>INDEP 2026</h2>
+          <span>Event Judge</span>
+        </div>
+      </div>
+
+      <ul class="sidebar-nav-menu">
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link active" data-target="mod-judge-dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            Dashboard
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-judge-evaluate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            Evaluate &amp; Score
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-sidebar-logout" onclick="judgeLogout()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="portal-main">
+    <header class="portal-topbar">
+      <div class="topbar-search-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" oninput="const el=document.getElementById('judgeSearchInput'); if(el){el.value=this.value; renderJudgeEvaluate?.();}">
+      </div>
+      <div class="topbar-actions">
+        <span class="status-pill approved">Judge Access</span>
+        <div class="topbar-avatar-badge" id="judgeAvatarBadge">JG</div>
+      </div>
+    </header>
+
+    <div class="portal-content-area">
+      <!-- MODULE 1: JUDGE DASHBOARD -->
+      <section class="portal-module-view active" id="mod-judge-dashboard">
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;" id="judgeWelcomeTitle">Judge Evaluation Portal</h1>
+          <p style="color: #5E718D; font-size: 0.95rem;" id="judgeScopeSubtitle">Evaluate assigned events using official rubrics and lot numbers.</p>
+        </div>
+
+        <div class="ref-metrics-grid">
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon pink">★</div></div>
+            <div class="ref-metric-val" id="judgeStatEvents">0</div>
+            <div class="ref-metric-label">Assigned Events</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon amber">👥</div></div>
+            <div class="ref-metric-val" id="judgeStatEntries">0</div>
+            <div class="ref-metric-label">Total Entries</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon green">✓</div></div>
+            <div class="ref-metric-val" id="judgeStatScored">0</div>
+            <div class="ref-metric-label">Evaluated</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><div class="ref-metric-icon purple">⏳</div></div>
+            <div class="ref-metric-val" id="judgeStatPending">0</div>
+            <div class="ref-metric-label">Pending Evaluation</div>
+          </div>
+        </div>
+
+        <div class="ref-panel-box" style="margin-top: 24px;">
+          <h3 class="ref-panel-title" style="margin-bottom: 14px;">Assigned Events for Evaluation</h3>
+          <div id="judgeAssignedEventsList" class="ref-event-list"></div>
+        </div>
+      </section>
+
+      <!-- MODULE 2: EVALUATE & SCORE -->
+      <section class="portal-module-view" id="mod-judge-evaluate">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Event Evaluation &amp; Scoring</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Select an assigned event, verify the Lot Number, and enter rubric scores.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <select id="judgeEventSelect" class="ref-select-pill" onchange="renderJudgeEvaluate()"></select>
+            <select id="judgeShiftFilter" class="ref-select-pill" onchange="renderJudgeEvaluate()">
+              <option value="all">All Shifts</option>
+              <option value="Shift I">Shift I</option>
+              <option value="Shift II">Shift II</option>
+            </select>
+            <input type="text" id="judgeSearchInput" class="form-input-text" style="width:190px;" onkeyup="renderJudgeEvaluate()">
+          </div>
+        </div>
+
+        <div class="ref-panel-box" style="margin-bottom: 16px; padding: 14px 18px;" id="judgeRubricsSummaryBar"></div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Lot No</th>
+                  <th>Team / Department</th>
+                  <th>Shift</th>
+                  <th>Participants</th>
+                  <th>Your Score</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="judgeEntriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/js/data-store.js?v=20261207k"></script>
+  <script src="assets/js/portal-ui.js?v=20261207k"></script>
+  <script src="assets/js/judge-portal.js?v=20261207k"></script>
+</body>
+</html>

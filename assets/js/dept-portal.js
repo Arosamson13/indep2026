@@ -82,7 +82,8 @@ function enforceDeptFirstLogin() {
   const mainEl = document.querySelector('.portal-main');
   const sidebarEl = document.querySelector('.portal-sidebar');
 
-  if (!dept || !dept.firstLogin) {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  if (!settings.requireFirstLoginSetup || !dept || !dept.firstLogin) {
     if (mainEl) { mainEl.style.visibility = ''; mainEl.style.filter = ''; mainEl.style.pointerEvents = ''; }
     if (sidebarEl) { sidebarEl.style.visibility = ''; sidebarEl.style.filter = ''; sidebarEl.style.pointerEvents = ''; }
     const existing = document.getElementById('deptFirstLoginModal');
@@ -174,8 +175,10 @@ function enforceDeptFirstLogin() {
       target.secretaryName = sec;
       target.secretaryContact = secPh;
       target.tempPassword = newPwd;
+      target.password = newPwd;
       target.firstLogin = false;
       IndepDataEngine.set('DEPARTMENTS', latestDepts);
+      IndepDataEngine.pushKeyToServer('DEPARTMENTS', latestDepts);
       IndepDataEngine.logActivity(`${target.name} completed initial profile & password setup`, 'department', target.name, 'department');
     }
 
@@ -363,9 +366,16 @@ function renderDeptDashboard() {
 // -----------------------------------------------------------------------------
 function renderDeptEvents(searchQuery = '') {
   const user = IndepDataEngine.getCurrentUser();
-  const events = (IndepDataEngine.get('EVENTS') || []).filter(ev => isDeptAllowedForEvent(ev, user));
   const container = document.getElementById('deptEventsContainer');
   if (!container) return;
+
+  const sysSettings = IndepDataEngine.get('SETTINGS') || {};
+  if (sysSettings.deptEventsRegistrationEnabled === false) {
+    container.innerHTML = `<div class="ref-panel-box" style="text-align:center;color:#991B1B;background:#FEF2F2;border:1.5px solid #FECACA;padding:34px;font-weight:700;">Event registrations are currently disabled by Admin.</div>`;
+    return;
+  }
+
+  const events = (IndepDataEngine.get('EVENTS') || []).filter(ev => isDeptAllowedForEvent(ev, user));
 
   const q = (searchQuery || '').toLowerCase();
   const filtered = events.filter(ev => !q || ev.name.toLowerCase().includes(q) || (ev.venue || '').toLowerCase().includes(q) || (ev.category || '').toLowerCase().includes(q));
@@ -516,8 +526,8 @@ window.submitIndividualRegistration = function(e) {
   const ev = events.find(e => e.id === eventId);
   if (!ev) return;
   const sysSettings = IndepDataEngine.get('SETTINGS') || {};
-  if (sysSettings.registrationLocked || sysSettings.systemStatus === 'closed') {
-    return IndepUI.toast('Registrations are currently frozen by Admin.', 'error', 'Registration Locked');
+  if (sysSettings.registrationLocked || sysSettings.systemStatus === 'closed' || sysSettings.deptEventsRegistrationEnabled === false) {
+    return IndepUI.toast('Registrations are currently disabled/frozen by Admin.', 'error', 'Registration Locked');
   }
   if (isEventRegDeadlinePassed(ev)) {
     return IndepUI.toast(`Registration deadline for ${ev.name} has passed.`, 'error');
@@ -712,8 +722,8 @@ window.submitTeamRegistration = function(e) {
   const rowEls = document.querySelectorAll('#teamMembersTbody .team-entry-row');
   const enteredMembers = [];
   const settings = IndepDataEngine.get('SETTINGS') || {};
-  if (settings.registrationLocked || settings.systemStatus === 'closed') {
-    return IndepUI.toast('Registrations are currently frozen by Admin.', 'error', 'Registration Locked');
+  if (settings.registrationLocked || settings.systemStatus === 'closed' || settings.deptEventsRegistrationEnabled === false) {
+    return IndepUI.toast('Registrations are currently disabled/frozen by Admin.', 'error', 'Registration Locked');
   }
   const maxEventsAllowed = settings.maxEventsPerStudent || 4;
 
@@ -1152,6 +1162,16 @@ window.viewRegTicket = function(regId) {
 // -----------------------------------------------------------------------------
 // 6. FILE SUBMISSION MODULE
 // -----------------------------------------------------------------------------
+function isSubmissionEnabledForDept(ev, slotFmt = '') {
+  if (!ev) return false;
+  const fmtKey = String(slotFmt || '').trim().toLowerCase();
+  const fmtCfg = (fmtKey && ev.submissionDeadlinesByFormat && ev.submissionDeadlinesByFormat[fmtKey]) || null;
+  if (fmtCfg && fmtCfg.submissionEnabled !== undefined) {
+    return Boolean(fmtCfg.submissionEnabled);
+  }
+  return Boolean(ev.submissionEnabled);
+}
+
 function getSubmissionDeadlineInfo(ev, slotFmt = '') {
   if (!ev) return { enabled: false, at: '' };
   const fmtKey = String(slotFmt || '').trim().toLowerCase();
@@ -1170,28 +1190,35 @@ function isSubmissionDeadlinePassed(ev, slotFmt = '') {
 
 function renderDeptSubmissions() {
   const user = IndepDataEngine.getCurrentUser();
-  const regs = IndepDataEngine.get('REGISTRATIONS');
-  const subs = IndepDataEngine.get('SUBMISSIONS');
-  const events = IndepDataEngine.get('EVENTS');
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+  const subs = IndepDataEngine.get('SUBMISSIONS') || [];
+  const events = IndepDataEngine.get('EVENTS') || [];
 
-  // Filter events registered by this department that require submissions (exclude None)
-  const myRegs = regs.filter(r => {
-    if (r.departmentId !== user.departmentId && r.departmentName !== user.departmentName) return false;
-    const ev = events.find(e => e.id === r.eventId || e.name === r.eventName);
-    return Boolean(ev && ev.docFormatRequired && String(ev.docFormatRequired).trim().toLowerCase() !== 'none');
-  });
+  // Events eligible for this department that require submissions (controlled by Admin Enable Submission + Deadline)
+  const subEvents = events.filter(ev =>
+    isDeptAllowedForEvent(ev, user) &&
+    ev.docFormatRequired &&
+    String(ev.docFormatRequired).trim().toLowerCase() !== 'none'
+  );
   const container = document.getElementById('deptSubmissionsContainer');
   if (!container) return;
 
-  if (myRegs.length === 0) {
-    container.innerHTML = `<div class="ref-panel-box" style="text-align:center;color:#8E9BAE;padding:30px;">None of your registered events require file submissions.</div>`;
+  if (subEvents.length === 0) {
+    container.innerHTML = `<div class="ref-panel-box" style="text-align:center;color:#8E9BAE;padding:30px;">No events currently require file submissions.</div>`;
     return;
   }
 
-  const cardsHtml = myRegs.map(r => {
-    const ev = events.find(e => e.id === r.eventId || e.name === r.eventName);
-    const allSlots = getRequiredSubmissionSlots(ev ? ev.docFormatRequired : '');
-    const openSlots = allSlots.filter(slot => !isSubmissionDeadlinePassed(ev, allSlots.length > 1 ? slot : ''));
+  const cardsHtml = subEvents.map(ev => {
+    const reg = regs.find(r =>
+      (r.departmentId === user.departmentId || r.departmentName === user.departmentName) &&
+      (r.eventId === ev.id || r.eventName === ev.name)
+    );
+    const effectiveRegId = reg ? reg.id : `EVENT_${ev.id}_${user.departmentId}`;
+    const allSlots = getRequiredSubmissionSlots(ev.docFormatRequired);
+    const openSlots = allSlots.filter(slot => {
+      const slotArg = allSlots.length > 1 ? slot : '';
+      return isSubmissionEnabledForDept(ev, slotArg) && !isSubmissionDeadlinePassed(ev, slotArg);
+    });
     if (openSlots.length === 0) return '';
 
     const slotsHtml = openSlots.map(slot => {
@@ -1199,8 +1226,10 @@ function renderDeptSubmissions() {
       const dlInfo = getSubmissionDeadlineInfo(ev, slotArg);
       const hasSlotDeadline = Boolean(dlInfo.enabled && dlInfo.at);
       const existingSub = subs.find(s => {
-        const sameReg = s.registrationId === r.id || (s.department === user.departmentName && s.event === r.eventName);
-        if (!sameReg) return false;
+        const sameDeptEv = (s.registrationId === effectiveRegId) ||
+          ((s.departmentId === user.departmentId || s.departmentName === user.departmentName || s.department === user.departmentName) &&
+           (s.eventId === ev.id || s.eventName === ev.name || s.event === ev.name));
+        if (!sameDeptEv) return false;
         if (allSlots.length <= 1) return true;
         const sf = String(s.slotFormat || s.format || '').toUpperCase();
         const fExt = (s.fileName || '').split('.').pop().toUpperCase();
@@ -1208,11 +1237,13 @@ function renderDeptSubmissions() {
       });
       const slotMaxMb = getMaxSizeMbForFormat(slot);
       const isUrlSlot = /\burl\b/i.test(slot);
+      const isTextSlot = /\btext\b/i.test(slot);
+      const slotDisplay = isTextSlot ? 'Song / Tune (Text)' : slot;
       return `
         <div style="background: #F8FAFD; border: 1px solid #EDF3FA; border-radius: 14px; padding: 14px; margin-bottom: 10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="status-pill correction">Format: ${slot}${isUrlSlot ? '' : ` (Max ${slotMaxMb} MB)`}</span>
+              <span class="status-pill correction">Format: ${slotDisplay}${(isUrlSlot || isTextSlot) ? '' : ` (Max ${slotMaxMb} MB)`}</span>
               ${hasSlotDeadline ? `<span class="status-pill pending">Deadline: ${dlInfo.at.replace('T', ' ')}</span>` : `<span class="status-pill approved">No Deadline</span>`}
               <span class="status-pill ${existingSub ? (existingSub.status === 'Approved' ? 'approved' : 'pending') : 'rejected'}">
                 ${existingSub ? existingSub.status : 'Not Submitted'}
@@ -1220,8 +1251,8 @@ function renderDeptSubmissions() {
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${existingSub ? `<button type="button" class="btn btn-sm btn-secondary" onclick="viewDeptSubmission('${existingSub.id}')" style="display:inline-flex;align-items:center;gap:6px;">${IndepIcons.view} View</button>` : ''}
-              <button class="btn btn-sm btn-primary" onclick="openUploadModal('${r.id}', '${r.eventName}', '${ev ? ev.docFormatRequired : 'Material'}', '${slotArg}')">
-                ${existingSub ? `Resubmit ${slot}` : `Submit ${slot}`}
+              <button class="btn btn-sm btn-primary" onclick="openUploadModal('${effectiveRegId}', '${ev.name}', '${ev.docFormatRequired}', '${slotArg}', '${ev.id}')">
+                ${existingSub ? `Resubmit ${isTextSlot ? 'Song / Tune' : slot}` : `Submit ${isTextSlot ? 'Song / Tune' : slot}`}
               </button>
             </div>
           </div>
@@ -1243,9 +1274,9 @@ function renderDeptSubmissions() {
       <div style="background: #FFFFFF; border: 1.5px solid #E2ECF8; border-radius: 20px; padding: 22px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(11,37,98,0.04);">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
           <div>
-            <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;">${r.eventName}</h3>
+            <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #0A1C3E;">${ev.name}</h3>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-              <span class="status-pill correction">Allowed Format: ${ev ? ev.docFormatRequired : 'Material'}</span>
+              <span class="status-pill correction">Allowed Format: ${ev.docFormatRequired}</span>
             </div>
           </div>
         </div>
@@ -1254,7 +1285,7 @@ function renderDeptSubmissions() {
     `;
   }).join('');
 
-  container.innerHTML = cardsHtml || `<div class="ref-panel-box" style="text-align:center;color:#8E9BAE;padding:30px;">All submission deadlines for your registered events have closed.</div>`;
+  container.innerHTML = cardsHtml || `<div class="ref-panel-box" style="text-align:center;color:#8E9BAE;padding:30px;">No submissions are currently open. Submissions appear here when enabled by Admin and before their deadline.</div>`;
 }
 
 window.viewDeptSubmission = async function(subId) {
@@ -1267,13 +1298,22 @@ window.viewDeptSubmission = async function(subId) {
   const isPdf = ext === 'pdf' || ft.includes('pdf');
   const isAudio = ['mp3', 'wav', 'ogg'].includes(ext) || ft.startsWith('audio/');
   const isVideo = ['mp4', 'webm', 'mov', 'm4v'].includes(ext) || ft.startsWith('video/');
-  const isUrl = (sub.format || '').toUpperCase() === 'URL' || ft === 'text/url' || (!isPdf && !isAudio && !isVideo && /^https?:\/\//i.test(sub.fileUrl || sub.fileName || ''));
-  const resolvedUrl = (!isUrl && sub.fileUrl && window.IndepUI && IndepUI.resolveFileUrl)
+  const isText = (sub.format || '').toUpperCase() === 'TEXT' || ft === 'text/plain' || Boolean(sub.submittedText);
+  const isUrl = !isText && ((sub.format || '').toUpperCase() === 'URL' || ft === 'text/url' || (!isPdf && !isAudio && !isVideo && /^https?:\/\//i.test(sub.fileUrl || sub.fileName || '')));
+  const resolvedUrl = (!isUrl && !isText && sub.fileUrl && window.IndepUI && IndepUI.resolveFileUrl)
     ? await IndepUI.resolveFileUrl(sub.fileUrl)
     : (sub.fileUrl || '');
 
   let previewHtml = '';
-  if (isUrl && (sub.fileUrl || sub.fileName)) {
+  if (isText) {
+    const safeText = String(sub.submittedText || sub.fileName || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    previewHtml = `
+      <div style="background:#0A1C3E;color:#FFFFFF;border-radius:14px;padding:18px;margin-bottom:14px;">
+        <div style="font-size:0.78rem;color:#93C5FD;font-weight:700;margin-bottom:6px;">SONG / TUNE REGISTRATION DETAILS</div>
+        <div style="white-space:pre-wrap;font-size:0.95rem;line-height:1.5;color:#F8FAFC;">${safeText}</div>
+      </div>
+    `;
+  } else if (isUrl && (sub.fileUrl || sub.fileName)) {
     const targetUrl = sub.fileUrl || sub.fileName;
     previewHtml = `
       <div style="background:#0A1C3E;color:#FFFFFF;border-radius:14px;padding:18px;margin-bottom:14px;">
@@ -1346,46 +1386,59 @@ function getAllowedSubmissionExts(formatReq) {
   return matched;
 }
 
-window.openUploadModal = function(regId, eventName, formatReq, slotFormat = '') {
+window.openUploadModal = function(regId, eventName, formatReq, slotFormat = '', eventId = '') {
   const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const regObj = regs.find(r => r.id === regId);
   const events = IndepDataEngine.get('EVENTS') || [];
-  const ev = events.find(e => (regObj && e.id === regObj.eventId) || e.name === eventName);
+  const ev = events.find(e => (eventId && e.id === eventId) || (regObj && e.id === regObj.eventId) || e.name === eventName);
+  if (!isSubmissionEnabledForDept(ev, slotFormat)) {
+    return IndepUI.toast(`Submissions for ${eventName}${slotFormat ? ` (${slotFormat})` : ''} are currently disabled by Admin.`, 'error');
+  }
   if (isSubmissionDeadlinePassed(ev, slotFormat)) {
     return IndepUI.toast(`Submission deadline for ${eventName}${slotFormat ? ` (${slotFormat})` : ''} has passed.`, 'error');
   }
   const modal = document.getElementById('deptUploadModal');
   if (!modal) return;
   const effectiveReq = slotFormat || (ev && ev.docFormatRequired) || formatReq || 'Material';
-  const isUrlReq = /\burl\b/i.test(effectiveReq);
-  const allowedExts = isUrlReq ? [] : getAllowedSubmissionExts(effectiveReq);
+  const isTextReq = /\btext\b/i.test(effectiveReq);
+  const isUrlReq = !isTextReq && /\burl\b/i.test(effectiveReq);
+  const allowedExts = (isUrlReq || isTextReq) ? [] : getAllowedSubmissionExts(effectiveReq);
   const fileGroup = document.getElementById('uploadMaterialFileGroup');
   const urlGroup = document.getElementById('uploadMaterialUrlGroup');
+  const textGroup = document.getElementById('uploadMaterialTextGroup');
   const fileInput = document.getElementById('uploadMaterialFile');
   const urlInput = document.getElementById('uploadMaterialUrl');
+  const textInput = document.getElementById('uploadMaterialText');
   const submitBtn = document.getElementById('uploadModalSubmitBtn');
 
   if (fileInput) {
     fileInput.value = '';
-    fileInput.required = !isUrlReq;
+    fileInput.required = !isUrlReq && !isTextReq;
     fileInput.accept = allowedExts.length > 0 ? allowedExts.map(x => '.' + x).join(',') : '';
   }
   if (urlInput) {
     urlInput.value = '';
     urlInput.required = isUrlReq;
   }
-  if (fileGroup) fileGroup.style.display = isUrlReq ? 'none' : 'block';
+  if (textInput) {
+    textInput.value = '';
+    textInput.required = isTextReq;
+  }
+  if (fileGroup) fileGroup.style.display = (isUrlReq || isTextReq) ? 'none' : 'block';
   if (urlGroup) urlGroup.style.display = isUrlReq ? 'block' : 'none';
-  if (submitBtn) submitBtn.innerText = isUrlReq ? 'Submit URL' : 'Upload File';
+  if (textGroup) textGroup.style.display = isTextReq ? 'block' : 'none';
+  if (submitBtn) submitBtn.innerText = isTextReq ? 'Submit Song / Tune' : (isUrlReq ? 'Submit URL' : 'Upload File');
 
   document.getElementById('uploadModalEventTitle').innerText = eventName;
-  document.getElementById('uploadModalFormatReq').innerText = isUrlReq
-    ? 'Format Required: URL'
-    : `Format Required: ${effectiveReq}`;
+  document.getElementById('uploadModalFormatReq').innerText = isTextReq
+    ? 'Format Required: Song / Tune (Text)'
+    : (isUrlReq ? 'Format Required: URL' : `Format Required: ${effectiveReq}`);
   const maxMb = getMaxSizeMbForFormat(allowedExts[0] || effectiveReq);
   const maxHint = document.getElementById('uploadModalMaxSizeHint');
   if (maxHint) maxHint.innerText = `Maximum file size: ${maxMb}MB. File name should include department and event title.`;
   document.getElementById('uploadModalRegId').value = regId;
+  const evIdEl = document.getElementById('uploadModalEventId');
+  if (evIdEl) evIdEl.value = ev ? ev.id : (eventId || '');
   const slotEl = document.getElementById('uploadModalSlotFormat');
   if (slotEl) slotEl.value = slotFormat || '';
   modal.classList.add('active');
@@ -1395,18 +1448,24 @@ window.submitMaterialFile = async function(e) {
   e.preventDefault();
   const user = IndepDataEngine.getCurrentUser();
   const regId = document.getElementById('uploadModalRegId').value;
+  const modalEvId = (document.getElementById('uploadModalEventId')?.value || '').trim();
   const eventTitle = document.getElementById('uploadModalEventTitle').innerText;
   const regsCheck = IndepDataEngine.get('REGISTRATIONS') || [];
   const regCheck = regsCheck.find(r => r.id === regId);
-  const evCheck = (IndepDataEngine.get('EVENTS') || []).find(ev => (regCheck && ev.id === regCheck.eventId) || ev.name === eventTitle);
+  const evCheck = (IndepDataEngine.get('EVENTS') || []).find(ev => (modalEvId && ev.id === modalEvId) || (regCheck && ev.id === regCheck.eventId) || ev.name === eventTitle);
   const slotFormat = (document.getElementById('uploadModalSlotFormat')?.value || '').trim();
+  if (!isSubmissionEnabledForDept(evCheck, slotFormat)) {
+    return IndepUI.toast(`Submissions for ${eventTitle}${slotFormat ? ` (${slotFormat})` : ''} are currently disabled by Admin.`, 'error');
+  }
   if (isSubmissionDeadlinePassed(evCheck, slotFormat)) {
     return IndepUI.toast(`Submission deadline for ${eventTitle}${slotFormat ? ` (${slotFormat})` : ''} has passed.`, 'error');
   }
   const effectiveFormatStr = slotFormat || (evCheck && evCheck.docFormatRequired) || '';
-  const isUrlReq = /\burl\b/i.test(effectiveFormatStr);
+  const isTextReq = /\btext\b/i.test(effectiveFormatStr);
+  const isUrlReq = !isTextReq && /\burl\b/i.test(effectiveFormatStr);
   const fileInput = document.getElementById('uploadMaterialFile');
   const urlInput = document.getElementById('uploadMaterialUrl');
+  const textInput = document.getElementById('uploadMaterialText');
   const remarks = document.getElementById('uploadMaterialRemarks').value.trim();
 
   let fileName = '';
@@ -1414,8 +1473,20 @@ window.submitMaterialFile = async function(e) {
   let fileType = '';
   let fileSize = '';
   let fileUrl = '';
+  let submittedText = '';
 
-  if (isUrlReq) {
+  if (isTextReq) {
+    const rawText = (textInput?.value || '').trim();
+    if (!rawText) {
+      return IndepUI.toast('Please enter the song / tune registration details.', 'error', 'Required');
+    }
+    submittedText = rawText;
+    fileName = rawText.split('\n')[0].trim().slice(0, 65) || 'Song / Tune Registration';
+    ext = 'text';
+    fileType = 'text/plain';
+    fileSize = 'Text Entry';
+    fileUrl = '';
+  } else if (isUrlReq) {
     const rawUrl = (urlInput?.value || '').trim();
     if (!/^https?:\/\/\S+/i.test(rawUrl)) {
       return IndepUI.toast('Please enter a valid http:// or https:// URL.', 'error', 'Invalid URL');
@@ -1495,6 +1566,7 @@ window.submitMaterialFile = async function(e) {
     existingSub.versions.push({ version: nextVerNum, fileName, submittedAt: nowStr, remarks: remarks || 'Resubmitted by Department', fileUrl });
     existingSub.fileName = fileName;
     existingSub.fileUrl = fileUrl;
+    existingSub.submittedText = submittedText || existingSub.submittedText || '';
     existingSub.fileType = fileType || existingSub.fileType;
     existingSub.format = ext.toUpperCase();
     existingSub.fileSize = fileSize;
@@ -1504,11 +1576,11 @@ window.submitMaterialFile = async function(e) {
     existingSub.status = 'Pending';
     existingSub.remarks = remarks || 'Resubmitted by Department';
   } else {
-    const fileTypeMap = { url: 'text/url', mp3: 'audio/mp3', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/docx' };
+    const fileTypeMap = { text: 'text/plain', url: 'text/url', mp3: 'audio/mp3', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/docx' };
     subs.push({
       id: 'SUB-' + Math.floor(1000 + Math.random() * 9000),
       registrationId: regId,
-      eventId: regObj ? regObj.eventId : '',
+      eventId: regObj ? regObj.eventId : (modalEvId || ''),
       eventName: eventTitle,
       event: eventTitle,
       departmentId: user.departmentId,
@@ -1516,8 +1588,9 @@ window.submitMaterialFile = async function(e) {
       department: user.departmentName,
       fileName,
       fileUrl,
+      submittedText,
       fileType: fileType || fileTypeMap[ext] || 'application/octet-stream',
-      fileCategory: ext === 'url' ? 'URL Link' : (ext.toUpperCase() + ' File'),
+      fileCategory: ext === 'text' ? 'Song / Tune (Text)' : (ext === 'url' ? 'URL Link' : (ext.toUpperCase() + ' File')),
       format: ext.toUpperCase(),
       slotFormat: slotFormat || ext.toUpperCase(),
       fileSize,
@@ -1578,8 +1651,11 @@ window.saveDeptProfile = function(e) {
   IndepUI.toast('Department profile updated successfully!', 'success');
 };
 
-window.changeDeptPassword = function(e) {
+window.changeDeptPassword = async function(e) {
   e.preventDefault();
+  if (window._changingDeptPwd) return;
+  const form = e.target;
+  const submitBtn = form?.querySelector('button[type="submit"]');
   const user = IndepDataEngine.getCurrentUser();
   const depts = IndepDataEngine.get('DEPARTMENTS');
   const dept = depts.find(d => d.id === user.departmentId || d.username === user.username) || depts[0];
@@ -1590,7 +1666,7 @@ window.changeDeptPassword = function(e) {
 
   if (!dept) return IndepUI.toast('Department account not found.', 'error');
 
-  if (curPwd !== dept.tempPassword) {
+  if (curPwd !== String(dept.tempPassword ?? dept.password ?? '').trim()) {
     return IndepUI.toast('Current password is incorrect.', 'error', 'Verification Failed');
   }
   if (newPwd.length < 5) {
@@ -1600,15 +1676,24 @@ window.changeDeptPassword = function(e) {
     return IndepUI.toast('New password and confirmation do not match.', 'error');
   }
 
-  dept.tempPassword = newPwd;
-  dept.firstLogin = false;
-  IndepDataEngine.set('DEPARTMENTS', depts);
-  IndepDataEngine.logActivity(`${dept.name} changed their default account password`, 'security', dept.name, 'department');
+  window._changingDeptPwd = true;
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    dept.tempPassword = newPwd;
+    dept.password = newPwd;
+    dept.firstLogin = false;
+    IndepDataEngine.set('DEPARTMENTS', depts);
+    await IndepDataEngine.pushKeyToServer('DEPARTMENTS', depts);
+    IndepDataEngine.logActivity(`${dept.name} changed their default account password`, 'security', dept.name, 'department');
 
-  document.getElementById('deptCurrentPwd').value = '';
-  document.getElementById('deptNewPwd').value = '';
-  document.getElementById('deptConfirmPwd').value = '';
-  IndepUI.toast('Your department password has been changed! Use the new password on your next login.', 'success', 'Password Updated');
+    document.getElementById('deptCurrentPwd').value = '';
+    document.getElementById('deptNewPwd').value = '';
+    document.getElementById('deptConfirmPwd').value = '';
+    IndepUI.toast('Your department password has been changed! Use the new password on your next login.', 'success', 'Password Updated');
+  } finally {
+    window._changingDeptPwd = false;
+    if (submitBtn) submitBtn.disabled = false;
+  }
 };
 
 function renderDeptNotifications() {

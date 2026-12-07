@@ -666,7 +666,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'Artificial Intelligence', 'B.Voc SD & SA', 'B.Voc Visom & Vis.com Tech & Phy. Edn',
     'Bio-Chemistry & Bio-Technology', 'Business Administration (BBA)', 'Business Analytics',
     'Commerce', 'Commerce CA', 'Commerce Honours', 'Computer Science', 'Data Science',
-    'Electronics', 'English', 'Information Technology', 'Mathematics', 'Physics',
+    'Electronics', 'English', 'Information Technology', 'Physics',
     'Psychology', 'Strategic Finance'
   ];
 

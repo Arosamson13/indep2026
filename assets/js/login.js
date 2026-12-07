@@ -55,82 +55,95 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       try {
-        // Reuse initial DB sync if already connected; otherwise sync once (2.5s timeout)
+        // Fast auth sync if not yet connected; also re-verify against server if local check fails
         let dbSynced = Boolean(typeof IndepDataEngine !== 'undefined' && IndepDataEngine._dbConnected);
-        if (!dbSynced && typeof IndepDataEngine !== 'undefined' && IndepDataEngine.syncFromServer) {
-          dbSynced = await IndepDataEngine.syncFromServer();
+        if (!dbSynced && typeof IndepDataEngine !== 'undefined') {
+          dbSynced = IndepDataEngine.syncAuthFromServer
+            ? await IndepDataEngine.syncAuthFromServer()
+            : await IndepDataEngine.syncFromServer();
         }
 
-        const curSettings = (typeof IndepDataEngine !== 'undefined') ? IndepDataEngine.get('SETTINGS') : {};
-        const isDevMode = Boolean(curSettings && curSettings.developerMode);
+        const resolveCredentials = () => {
+          const curSettings = (typeof IndepDataEngine !== 'undefined') ? IndepDataEngine.get('SETTINGS') : {};
+          const isDevMode = Boolean(curSettings && curSettings.developerMode);
+          let user = null;
+          let target = 'admin-dashboard.html';
+          let disabledMsg = '';
 
-        let authenticatedUser = null;
-        let redirectTarget = 'admin-dashboard.html';
-        let accountDisabledMsg = '';
+          // 1. Check Admin credentials
+          const adminUser = String((curSettings && curSettings.adminUsername) || 'admin').trim();
+          const adminPass = String((curSettings && curSettings.adminPassword) || 'indep@2026').trim();
+          if (username.toLowerCase() === adminUser.toLowerCase() && password === adminPass) {
+            user = { username: adminUser, role: 'admin', name: 'Administrator', title: 'Central Admin' };
+            target = 'admin-dashboard.html';
+          }
 
-        // 1. Check Admin credentials (supports custom Admin User ID & Password from Settings)
-        const adminUser = String((curSettings && curSettings.adminUsername) || 'admin').trim();
-        const adminPass = String((curSettings && curSettings.adminPassword) || 'indep@2026').trim();
-        if (username.toLowerCase() === adminUser.toLowerCase() && password === adminPass) {
-          authenticatedUser = {
-            username: adminUser,
-            role: 'admin',
-            name: 'Administrator',
-            title: 'Central Admin'
-          };
-          redirectTarget = 'admin-dashboard.html';
-        }
-
-        // 2. Check Department credentials
-        if (!authenticatedUser && typeof IndepDataEngine !== 'undefined') {
-          const depts = IndepDataEngine.get('DEPARTMENTS') || [];
-          const matchedDept = depts.find(d =>
-            String(d.username || '').trim().toLowerCase() === username.toLowerCase() &&
-            String(d.tempPassword ?? d.password ?? '').trim() === password
-          );
-          if (matchedDept) {
-            if (matchedDept.status !== 'active') {
-              accountDisabledMsg = 'This department account is currently deactivated. Please contact Admin.';
-            } else {
-              authenticatedUser = {
-                username: String(matchedDept.username).trim(),
-                role: 'department',
-                departmentId: matchedDept.id,
-                departmentName: matchedDept.name,
-                code: matchedDept.code
-              };
-              redirectTarget = 'dept-dashboard.html';
+          // 2. Check Department credentials
+          if (!user && typeof IndepDataEngine !== 'undefined') {
+            const depts = IndepDataEngine.get('DEPARTMENTS') || [];
+            const matchedDept = depts.find(d =>
+              String(d.username || '').trim().toLowerCase() === username.toLowerCase() &&
+              String(d.tempPassword ?? d.password ?? '').trim() === password
+            );
+            if (matchedDept) {
+              if (matchedDept.status !== 'active') {
+                disabledMsg = 'This department account is currently deactivated. Please contact Admin.';
+              } else {
+                user = {
+                  username: String(matchedDept.username).trim(),
+                  role: 'department',
+                  departmentId: matchedDept.id,
+                  departmentName: matchedDept.name,
+                  code: matchedDept.code
+                };
+                target = 'dept-dashboard.html';
+              }
             }
+          }
+
+          // 3. Check Staff credentials
+          if (!user && !disabledMsg && typeof IndepDataEngine !== 'undefined') {
+            const staffList = IndepDataEngine.get('STAFF_USERS') || [];
+            const matchedStaff = staffList.find(s =>
+              String(s.username || '').trim().toLowerCase() === username.toLowerCase() &&
+              String(s.password || '').trim() === password
+            );
+            if (matchedStaff) {
+              if (matchedStaff.status !== 'active') {
+                disabledMsg = 'This staff account is currently disabled. Please contact Admin.';
+              } else {
+                user = {
+                  id: matchedStaff.id,
+                  username: String(matchedStaff.username).trim(),
+                  name: matchedStaff.name,
+                  role: matchedStaff.role,
+                  assignedEvents: matchedStaff.assignedEvents || [],
+                  assignedDocTypes: matchedStaff.assignedDocTypes || [],
+                  allowDownload: matchedStaff.allowDownload !== false,
+                  deskName: matchedStaff.deskName || ''
+                };
+                target = matchedStaff.role === 'validator'
+                  ? 'validator-dashboard.html'
+                  : (matchedStaff.role === 'organiser'
+                      ? 'organiser-dashboard.html'
+                      : (matchedStaff.role === 'judge' ? 'judge-dashboard.html' : 'operator-dashboard.html'));
+              }
+            }
+          }
+
+          return { user, target, disabledMsg, isDevMode };
+        };
+
+        let authRes = resolveCredentials();
+        if (!authRes.user && !authRes.disabledMsg && typeof IndepDataEngine !== 'undefined' && IndepDataEngine.syncAuthFromServer) {
+          const freshSynced = await IndepDataEngine.syncAuthFromServer();
+          if (freshSynced) {
+            dbSynced = true;
+            authRes = resolveCredentials();
           }
         }
 
-        // 3. Check Staff credentials (Submission Validator & Attendance Operator)
-        if (!authenticatedUser && !accountDisabledMsg && typeof IndepDataEngine !== 'undefined') {
-          const staffList = IndepDataEngine.get('STAFF_USERS') || [];
-          const matchedStaff = staffList.find(s =>
-            String(s.username || '').trim().toLowerCase() === username.toLowerCase() &&
-            String(s.password || '').trim() === password
-          );
-          if (matchedStaff) {
-            if (matchedStaff.status !== 'active') {
-              accountDisabledMsg = 'This staff account is currently disabled. Please contact Admin.';
-            } else {
-              authenticatedUser = {
-                id: matchedStaff.id,
-                username: String(matchedStaff.username).trim(),
-                name: matchedStaff.name,
-                role: matchedStaff.role,
-                assignedEvents: matchedStaff.assignedEvents || [],
-                assignedDocTypes: matchedStaff.assignedDocTypes || [],
-                allowDownload: matchedStaff.allowDownload !== false,
-                deskName: matchedStaff.deskName || ''
-              };
-              redirectTarget = matchedStaff.role === 'validator'
-                ? 'validator-dashboard.html'
-                : (matchedStaff.role === 'organiser' ? 'organiser-dashboard.html' : 'operator-dashboard.html');
-            }
-          }
-        }
+        const { user: authenticatedUser, target: redirectTarget, disabledMsg: accountDisabledMsg, isDevMode } = authRes;
 
         if (accountDisabledMsg) {
           showAlert(accountDisabledMsg, 'error');

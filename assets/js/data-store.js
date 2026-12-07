@@ -17,6 +17,8 @@ const STORAGE_KEYS = {
   NOTIFICATIONS: 'indep_notifications',
   ACTIVITIES: 'indep_activities',
   SETTINGS: 'indep_settings',
+  JUDGE_RUBRICS: 'indep_judge_rubrics',
+  JUDGE_SCORES: 'indep_judge_scores',
   CLEAN_VERSION: 'indep_clean_v2',
   REF_SEEDED: 'indep_ref_seeded_v3'
 };
@@ -28,24 +30,24 @@ const DEFAULT_REF_EVENTS = [
   { id: 'evt_off_3', name: 'Cartooning', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '11:30 AM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Only chart will be provided; bring other necessary things.', 'Theme will be announced on the spot.', 'Duration: 1 hour.'] },
   { id: 'evt_off_4', name: 'Dancing Brush', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '02:30 PM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '2 hours', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Only one participant is allowed.', 'Duration: 2 hours.', 'Bring your own materials (only watercolours).', 'Only chart paper will be given.', 'Topics will be given on the spot.'] },
   { id: 'evt_off_5', name: 'Poster Making', category: 'Off-stage', participationType: 'Individual', date: '2026-12-15', time: '11:30 AM', venue: 'Rev. Fr. K. P. Joseph Hall', duration: '2 hours', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 2 hours.', 'Bring necessary materials; only chart paper is provided.', 'Topic given on the spot.', 'Paper cuttings are not allowed.'] },
-  { id: 'evt_off_6', name: 'Collage', category: 'Off-stage', participationType: 'Individual', date: '2026-12-15', time: '11:30 AM', venue: 'Fr K P Joseph Hall', duration: '2 hours', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 2 hours.', 'Bring articles like blade, gum and scissors.', 'Only chart paper is provided; only paper materials may be used.'] },
+  { id: 'evt_off_6', name: 'Collage', category: 'Off-stage', participationType: 'Individual', date: '2026-12-15', time: '02:30 PM', venue: 'Fr K P Joseph Hall', duration: '2 hours', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 2 hours.', 'Bring articles like blade, gum and scissors.', 'Only chart paper is provided; only paper materials may be used.'] },
   { id: 'evt_off_7', name: 'Rangoli', category: 'Off-stage', participationType: 'Individual', date: '2026-12-17', time: '02:00 PM', venue: 'In front of Lawley Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Bring the necessary things.', 'Theme announced on the spot.', 'Duration: 1 hour.'] },
   { id: 'evt_off_8', name: 'Essay Writing in Tamil', category: 'Off-stage', participationType: 'Individual', date: '2026-12-16', time: '11:30 AM', venue: 'Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Topic given on the spot.', 'Time: one hour.', 'Maximum three pages.'] },
   { id: 'evt_off_9', name: 'Essay Writing in English', category: 'Off-stage', participationType: 'Individual', date: '2026-12-16', time: '11:30 AM', venue: 'Fr. K. P. Joseph Hall', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Topic given on the spot.', 'Time: one hour.', 'Maximum three pages.'] },
   { id: 'evt_off_10', name: 'Quiz - Prelims', category: 'Off-stage', participationType: 'Team', date: '2026-12-16', time: '10:00 AM', venue: 'JCICT Centre', duration: '1 hour', minParticipants: 2, maxParticipants: 2, docFormatRequired: 'None', status: 'active', rules: ['Two candidates from each team.', 'Computer Based Test (CBT) for 100 marks.', 'Finals the same day at 3.30 pm in Commerce AV Hall.'] },
   { id: 'evt_off_11', name: 'Spot Photography', category: 'Off-stage', participationType: 'Individual', date: '2026-12-16', time: '03:00 PM', venue: 'In front of Arrupe Library Building', duration: '1 hour', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Only one participant from each team.', 'Bring your own camera.', 'Submit only one photo for judging.'] },
-  { id: 'evt_off_12', name: 'Reels Contest', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '05:00 PM', venue: 'INDEP Portal', duration: '1 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'MP4', status: 'active', rules: ['Reel should emphasise the importance of Placement.', 'Duration: one minute.', 'Submit the MP4 file on the portal by 14.12.2026 (5.00 pm).'] },
-  { id: 'evt_off_13', name: 'INDEP Director', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '05:00 PM', venue: 'Screened only for judges', duration: '5 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'URL', status: 'active', rules: ['Only one participant (Director of the film) from each department.', 'Duration: 5 minutes; Tamil or English.', 'Upload to YouTube in Private mode, share with indep@mail.sjctni.edu and submit the URL on the portal by 14-12-2026, 5.00 pm.'] },
+  { id: 'evt_off_12', name: 'Reels Contest', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '05:00 PM', venue: 'INDEP Portal', duration: '1 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'MP4', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-14T17:00', regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Reel should emphasise the importance of Placement.', 'Duration: one minute.', 'Submit the MP4 file on the portal by 14.12.2026 (5.00 pm).'] },
+  { id: 'evt_off_13', name: 'INDEP Director', category: 'Off-stage', participationType: 'Individual', date: '2026-12-14', time: '05:00 PM', venue: 'Screened only for judges', duration: '5 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'URL', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-14T17:00', regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Only one participant (Director of the film) from each department.', 'Duration: 5 minutes; Tamil or English.', 'Upload to YouTube in Private mode, share with indep@mail.sjctni.edu and submit the URL on the portal by 14-12-2026, 5.00 pm.'] },
   { id: 'evt_on_1', name: 'Elocution in Tamil', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '11:00 AM', venue: 'Commerce AV Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 3 minutes.', 'Topic is sent in the official WhatsApp group at 9:30 am the same day.'] },
   { id: 'evt_on_2', name: 'Elocution in English', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '02:00 PM', venue: 'Commerce AV Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 3 minutes.', 'Topic is sent in the official WhatsApp group at 12:30 pm the same day.'] },
-  { id: 'evt_on_3', name: 'Classical Dance', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '10:00 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'MP3', status: 'active', rules: ['Only one dancer per team.', 'Duration: 4 minutes.', 'No film song.', 'Upload music on the portal by 10-12-2026, 11.59 pm.'] },
-  { id: 'evt_on_4', name: 'Folk Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '11:30 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'MP3', status: 'active', rules: ['Team of 6 to 8 students.', 'No accompanists or professionals.', '4 minutes per team.', 'Upload MP3 by 09-12-2026, 11.59 pm.'] },
-  { id: 'evt_on_5', name: 'Western Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:00 PM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'MP3', status: 'active', rules: ['Team of 6 to 8 students.', '4 minutes per team.', 'Upload music by 09-12-2026, 11.59 pm.'] },
-  { id: 'evt_on_6', name: 'Adz Up', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '10:30 AM', venue: 'Lawley Hall', duration: '3 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', status: 'active', rules: ['Team of 4 to 6 participants.', 'Duration: 3 minutes.', 'Upload the script by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_3', name: 'Classical Dance', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '10:00 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'MP3', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-10T23:59', regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['Only one dancer per team.', 'Duration: 4 minutes.', 'No film song.', 'Upload music on the portal by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_4', name: 'Folk Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '11:30 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'TEXT, MP3', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-07T16:00', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-09T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Team of 6 to 8 students.', 'No accompanists or professionals.', '4 minutes per team.', 'Dance/song registration by 07-12-2026, 4.00 pm; upload MP3 by 09-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_5', name: 'Western Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:00 PM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'TEXT, MP3', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-07T23:59', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-09T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Team of 6 to 8 students.', '4 minutes per team.', 'Song registration by 07-12-2026, 11.59 pm; upload music by 09-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_6', name: 'Adz Up', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '10:30 AM', venue: 'Lawley Hall', duration: '3 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-10T23:59', regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['Team of 4 to 6 participants.', 'Duration: 3 minutes.', 'Upload the script by 10-12-2026, 11.59 pm.'] },
   { id: 'evt_on_7', name: 'Mimicry', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '01:00 PM', venue: 'Lawley Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Only one participant.', 'Duration: 3 minutes.', 'Criticising others leads to disqualification.'] },
-  { id: 'evt_on_8', name: 'Skit', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:15 PM', venue: 'Lawley Hall', duration: '5 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', status: 'active', rules: ['Team of 4 to 6 students; one team per department.', 'Duration: 5 minutes.', 'Upload the script by 10.12.2026, 11.59 pm.'] },
-  { id: 'evt_on_9', name: 'Group Song - Indian', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '01:30 PM', venue: 'Fr K P Joseph Hall', duration: '5 min', minParticipants: 4, maxParticipants: 4, accompanistsAllowed: true, maxAccompanists: 3, docFormatRequired: 'PDF, MP3', status: 'active', rules: ['One team per department.', '4 singers and 3 accompanists.', '5 minutes including arrangements.', 'Upload lyrics (PDF) and tone/track (MP3) by 10-12-2026, 11.59 pm.'] },
-  { id: 'evt_on_10', name: 'Group Song - Western', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '10:30 AM', venue: 'Fr K P Joseph Hall', duration: '5 min', minParticipants: 4, maxParticipants: 4, accompanistsAllowed: true, maxAccompanists: 3, docFormatRequired: 'PDF, MP3', status: 'active', rules: ['4 singers and 3 accompanists.', '5 minutes including stage arrangements.', 'The song must be in English.', 'Upload lyrics (PDF) and tone/track (MP3) by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_8', name: 'Skit', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:15 PM', venue: 'Lawley Hall', duration: '5 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-10T23:59', regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['Team of 4 to 6 students; one team per department.', 'Duration: 5 minutes.', 'Upload the script by 10.12.2026, 11.59 pm.'] },
+  { id: 'evt_on_9', name: 'Group Song - Indian', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '01:30 PM', venue: 'Fr K P Joseph Hall', duration: '5 min', minParticipants: 4, maxParticipants: 4, accompanistsAllowed: true, maxAccompanists: 3, docFormatRequired: 'TEXT, PDF, MP3', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-08T23:59', submissionEnabled: true }, pdf: { enabled: true, at: '2026-12-10T23:59', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-08T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['One team per department.', '4 singers and 3 accompanists.', '5 minutes including arrangements.', 'Song/tune registration by 08-12-2026, 11.59 pm; upload lyrics/PDF by 10-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_10', name: 'Group Song - Western', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '10:30 AM', venue: 'Fr K P Joseph Hall', duration: '5 min', minParticipants: 4, maxParticipants: 4, accompanistsAllowed: true, maxAccompanists: 3, docFormatRequired: 'TEXT, PDF, MP3', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-08T23:59', submissionEnabled: true }, pdf: { enabled: true, at: '2026-12-10T23:59', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-08T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['4 singers and 3 accompanists.', '5 minutes including stage arrangements.', 'The song must be in English.', 'Song/tune registration by 08-12-2026, 11.59 pm; upload lyrics/PDF by 10-12-2026, 11.59 pm.'] },
   { id: 'evt_on_11', name: 'Instrophony', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '01:30 PM', venue: 'SAIL Hall', duration: '4 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, '4 minutes per department.', 'Pre-recorded music pieces in keyboards are not allowed.'] }
 ];
 
@@ -138,7 +140,8 @@ class IndepDataEngine {
       STORAGE_KEYS.STAFF_USERS,
       STORAGE_KEYS.ATTENDANCE,
       STORAGE_KEYS.NOTIFICATIONS,
-      STORAGE_KEYS.ACTIVITIES
+      STORAGE_KEYS.ACTIVITIES,
+      STORAGE_KEYS.JUDGE_SCORES
     ];
 
     arrayKeys.forEach(k => {
@@ -146,24 +149,19 @@ class IndepDataEngine {
         localStorage.setItem(k, JSON.stringify([]));
       }
     });
+    if (!localStorage.getItem(STORAGE_KEYS.JUDGE_RUBRICS)) {
+      localStorage.setItem(STORAGE_KEYS.JUDGE_RUBRICS, JSON.stringify({}));
+    }
 
     if (!localStorage.getItem(STORAGE_KEYS.SETTINGS)) {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
     }
 
-    // Non-destructive upgrade: ensure Group Song Indian & Western include both PDF & MP3 if still on old single 'PDF' default
+    // Non-destructive upgrade: ensure Group Song Indian & Western include both PDF & MP3,
+    // enable submissions/registrations where not yet explicitly disabled, and apply missing PDF deadlines.
     try {
       const existingEvs = JSON.parse(localStorage.getItem(STORAGE_KEYS.EVENTS) || '[]');
-      let evUpdated = false;
-      existingEvs.forEach(ev => {
-        const nm = String(ev.name || '').trim().toLowerCase();
-        if ((ev.id === 'evt_on_9' || ev.id === 'evt_on_10' || nm === 'group song - indian' || nm === 'group song - western') &&
-            String(ev.docFormatRequired || '').trim().toUpperCase() === 'PDF') {
-          ev.docFormatRequired = 'PDF, MP3';
-          evUpdated = true;
-        }
-      });
-      if (evUpdated) {
+      if (this.applyScheduleDefaultsToEvents(existingEvs)) {
         localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(existingEvs));
       }
     } catch (e) {}
@@ -268,7 +266,7 @@ class IndepDataEngine {
     const keys = [
       'DEPARTMENTS', 'EVENTS', 'REGISTRATIONS', 'SUBMISSIONS',
       'ANNOUNCEMENTS', 'GALLERY', 'STAFF_USERS', 'ATTENDANCE',
-      'NOTIFICATIONS', 'ACTIVITIES', 'SETTINGS'
+      'NOTIFICATIONS', 'ACTIVITIES', 'SETTINGS', 'JUDGE_RUBRICS', 'JUDGE_SCORES'
     ];
     let synced = 0;
     let lastErr = '';
@@ -281,11 +279,91 @@ class IndepDataEngine {
     return { synced, total: keys.length, error: lastErr };
   }
 
+  static async syncAuthFromServer() {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+    try {
+      const res = await fetch('api/sync.php?action=load_auth', {
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) return false;
+      const json = await res.json();
+      if (json && json.success && json.data) {
+        this._dbConnected = true;
+        Object.keys(json.data).forEach(k => {
+          if (STORAGE_KEYS[k] && k !== 'CURRENT_USER') {
+            localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(json.data[k]));
+          }
+        });
+        return true;
+      }
+    } catch (e) {} finally {
+      if (timer) clearTimeout(timer);
+    }
+    return false;
+  }
+
+  static applyScheduleDefaultsToEvents(existingEvs) {
+    if (!Array.isArray(existingEvs) || existingEvs.length === 0) return false;
+    const refById = new Map(DEFAULT_REF_EVENTS.map(e => [e.id, e]));
+    let evUpdated = false;
+    existingEvs.forEach(ev => {
+      const nm = String(ev.name || '').trim().toLowerCase();
+      if ((ev.id === 'evt_on_9' || ev.id === 'evt_on_10' || nm === 'group song - indian' || nm === 'group song - western') &&
+          !/\btext\b/i.test(String(ev.docFormatRequired || ''))) {
+        ev.docFormatRequired = 'TEXT, PDF, MP3';
+        evUpdated = true;
+      }
+      if ((ev.id === 'evt_on_4' || ev.id === 'evt_on_5' || nm === 'folk dance' || nm === 'western dance') &&
+          !/\btext\b/i.test(String(ev.docFormatRequired || ''))) {
+        ev.docFormatRequired = 'TEXT, MP3';
+        evUpdated = true;
+      }
+      const ref = refById.get(ev.id) || DEFAULT_REF_EVENTS.find(r => r.name.trim().toLowerCase() === nm);
+      if (ref) {
+        if (ref.id === 'evt_off_6' && ev.time === '11:30 AM') { ev.time = '02:30 PM'; evUpdated = true; }
+        if (ref.submissionEnabled && ev.submissionEnabled === undefined) {
+          ev.submissionEnabled = true;
+          evUpdated = true;
+        }
+        if (ref.submissionDeadlineAt && !ev.submissionDeadlineAt && !ev.submissionDeadlineEnabled) {
+          ev.submissionDeadlineEnabled = true;
+          ev.submissionDeadlineAt = ref.submissionDeadlineAt;
+          evUpdated = true;
+        }
+        if (ref.submissionDeadlinesByFormat) {
+          if (!ev.submissionDeadlinesByFormat) {
+            ev.submissionDeadlinesByFormat = JSON.parse(JSON.stringify(ref.submissionDeadlinesByFormat));
+            evUpdated = true;
+          } else {
+            ['text', 'pdf', 'mp3'].forEach(fk => {
+              if (ref.submissionDeadlinesByFormat[fk] && !ev.submissionDeadlinesByFormat[fk]) {
+                ev.submissionDeadlinesByFormat[fk] = JSON.parse(JSON.stringify(ref.submissionDeadlinesByFormat[fk]));
+                evUpdated = true;
+              } else if (ev.submissionDeadlinesByFormat[fk] && ev.submissionDeadlinesByFormat[fk].submissionEnabled === undefined) {
+                ev.submissionDeadlinesByFormat[fk].submissionEnabled = true;
+                evUpdated = true;
+              }
+            });
+          }
+        }
+      }
+      if (!ev.regDeadlineAt && !ev.regDeadlineEnabled) {
+        ev.regDeadlineEnabled = true;
+        ev.regDeadlineAt = (ref && ref.regDeadlineAt) ? ref.regDeadlineAt : (ev.category === 'Off-stage' ? '2026-12-13T17:00' : '2026-12-16T17:00');
+        evUpdated = true;
+      }
+    });
+    return evUpdated;
+  }
+
   static async syncFromServer() {
     if (this._syncPromise) return this._syncPromise;
     this._syncPromise = (async () => {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
       try {
         const res = await fetch('api/sync.php?action=load_all', {
           cache: 'no-store',
@@ -297,6 +375,9 @@ class IndepDataEngine {
         const json = await res.json();
         if (json && json.success && json.data) {
           this._dbConnected = true;
+          if (Array.isArray(json.data.EVENTS) && this.applyScheduleDefaultsToEvents(json.data.EVENTS)) {
+            this.pushKeyToServer('EVENTS', json.data.EVENTS);
+          }
           Object.keys(json.data).forEach(k => {
             if (STORAGE_KEYS[k] && k !== 'CURRENT_USER') {
               localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(json.data[k]));

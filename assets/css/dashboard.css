@@ -36,6 +36,12 @@
   z-index: 100;
   box-shadow: 4px 0 25px rgba(8, 43, 112, 0.2);
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.portal-sidebar::-webkit-scrollbar {
+  display: none;
 }
 
 .sidebar-brand {
@@ -76,6 +82,12 @@
   overflow-y: auto;
   max-height: calc(100vh - 220px);
   padding-right: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sidebar-nav-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .sidebar-nav-item {

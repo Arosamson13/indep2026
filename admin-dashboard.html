@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/main.css?v=20261204g">
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261204g">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261207l">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261207l">
 </head>
 <body class="portal-layout">
 
@@ -67,6 +67,12 @@
           <a class="sidebar-nav-link" data-target="mod-staff">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             Staff & Access
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-judges">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            Judge &amp; Scores
           </a>
         </li>
         <li class="sidebar-nav-item">
@@ -359,7 +365,9 @@
             <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Registration Management</h1>
             <p style="color: #5E718D; font-size: 0.95rem;">Verify eligibility, approve or reject submissions, request corrections.</p>
           </div>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <span id="globalRegStatusBadge" class="status-pill approved">Dept Events: Enabled</span>
+            <button type="button" id="btnToggleGlobalReg" class="btn btn-primary" onclick="toggleGlobalEventRegistration()">Disable Dept Events</button>
             <button type="button" class="btn btn-primary" onclick="printStageCallSheet()">Print Stage Sheet (by Lot)</button>
             <button type="button" class="btn btn-secondary" onclick="exportRegistrationsCSV()">Export CSV</button>
           </div>
@@ -553,6 +561,120 @@
         </div>
       </section>
 
+      <!-- =====================================================================
+           MODULE 6B: JUDGE RUBRICS, OVERALL SCORES & SHIFT-WISE PRIZES
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-judges">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Judge Rubrics &amp; Overall Scores</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Set judging rubrics per event, inspect lot-wise scores, and view shift-wise prizes &amp; championship totals.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="exportJudgeScoresCSV()">Export Scores CSV</button>
+        </div>
+
+        <!-- Card 1: Event Rubrics Configurator -->
+        <div class="ref-panel-box" style="margin-bottom: 22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h3 class="ref-panel-title" style="margin:0;">Event Judging Rubrics &amp; Max Scores</h3>
+              <small style="color:#5E718D;">Customize evaluation criteria and maximum points for each event.</small>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <select id="judgeAdminRubricEvent" class="ref-select-pill" onchange="loadRubricsForEvent()"></select>
+              <span id="judgeAdminRubricTotalBadge" class="status-pill approved">Total: 100 pts</span>
+            </div>
+          </div>
+          <div id="judgeRubricRows" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="addRubricCriterionRow()">+ Add Criterion</button>
+            <button type="button" class="btn btn-primary" onclick="saveEventRubrics()">Save Event Rubrics</button>
+          </div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid #E2ECF8;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+              <strong style="color:#0A1C3E;font-size:0.88rem;">Events with Custom Rubrics Set</strong>
+              <span id="judgeConfiguredCountBadge" class="status-pill correction">0 / 24 Configured</span>
+            </div>
+            <div id="judgeConfiguredRubricsList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Card 1B: Allotted Judges & Assigned Events Directory -->
+        <div class="portal-table-card" style="margin-bottom: 22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h3 class="ref-panel-title" style="margin:0;">Allotted Judges &amp; Assigned Events</h3>
+              <small style="color:#5E718D;">View all judges assigned to each event (multiple judges supported per event).</small>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openCreateStaffModal(); setTimeout(() => { const s=document.getElementById('staffRole'); if(s){s.value='judge'; toggleStaffRoleFields?.();} }, 50);">+ Add / Assign Judge</button>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Judge Name &amp; Username</th>
+                  <th>Status</th>
+                  <th>Allotted Events</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="judgeAdminAllottedBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 2: Overall Scores & Shift-Wise Prizes (with Lot Numbers) -->
+        <div class="portal-table-card" style="margin-bottom: 22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <h3 class="ref-panel-title" style="margin:0;">Event Scores &amp; Shift-Wise Prizes (with Lot Numbers)</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <select id="judgeAdminScoreEvent" class="ref-select-pill" onchange="renderAdminJudgeScores()">
+                <option value="all">All Events</option>
+              </select>
+              <select id="judgeAdminScoreShift" class="ref-select-pill" onchange="renderAdminJudgeScores()">
+                <option value="all">All Shifts</option>
+                <option value="Shift I">Shift I</option>
+                <option value="Shift II">Shift II</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Lot No</th>
+                  <th>Department / Team</th>
+                  <th>Shift</th>
+                  <th>Total Score</th>
+                  <th>Shift Prize &amp; Pts</th>
+                  <th>Judge(s)</th>
+                </tr>
+              </thead>
+              <tbody id="judgeAdminScoresBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 3: Shift-Wise Overall Championship Tally -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;">
+          <div class="portal-table-card">
+            <h3 class="ref-panel-title" style="margin-bottom:12px;">Shift I — Overall Championship Points</h3>
+            <table class="portal-data-table">
+              <thead><tr><th>#</th><th>Department</th><th>1st</th><th>2nd</th><th>3rd</th><th>Total Pts</th></tr></thead>
+              <tbody id="judgeShift1TallyBody"></tbody>
+            </table>
+          </div>
+          <div class="portal-table-card">
+            <h3 class="ref-panel-title" style="margin-bottom:12px;">Shift II — Overall Championship Points</h3>
+            <table class="portal-data-table">
+              <thead><tr><th>#</th><th>Department</th><th>1st</th><th>2nd</th><th>3rd</th><th>Total Pts</th></tr></thead>
+              <tbody id="judgeShift2TallyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
 
       <!-- =====================================================================
            MODULE 7: EVENT-WISE GALLERY MANAGEMENT
@@ -652,7 +774,7 @@
         </div>
 
         <!-- Developer Mode Control Card -->
-        <div class="ref-panel-box" style="margin-bottom: 24px; border: 1.5px solid #D6E4F8; background: linear-gradient(105deg, #FFFFFF 0%, #F4F8FF 100%);">
+        <div class="ref-panel-box" style="margin-bottom: 18px; border: 1.5px solid #D6E4F8; background: linear-gradient(105deg, #FFFFFF 0%, #F4F8FF 100%);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
             <div>
               <h3 class="ref-panel-title" style="margin-bottom: 4px;">🛠️ Developer / Maintenance Mode</h3>
@@ -661,6 +783,20 @@
             <div style="display: flex; align-items: center; gap: 12px;">
               <span id="devModeStatusBadge" class="status-pill approved">Disabled</span>
               <button type="button" id="btnToggleDevMode" class="btn btn-primary" onclick="toggleDeveloperMode()">Enable Developer Mode</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- First-Login Department Setup Modal Toggle Card -->
+        <div class="ref-panel-box" style="margin-bottom: 24px; border: 1.5px solid #D6E4F8; background: linear-gradient(105deg, #FFFFFF 0%, #F4F8FF 100%);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+            <div>
+              <h3 class="ref-panel-title" style="margin-bottom: 4px;">First-Login Department Setup Popup</h3>
+              <p style="color: #5E718D; font-size: 0.9rem; margin: 0;">When enabled, departments logging in for the first time are prompted with a mandatory popup to enter President/Secretary contacts and change their password.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span id="firstLoginSetupBadge" class="status-pill rejected">Disabled</span>
+              <button type="button" id="btnToggleFirstLoginSetup" class="btn btn-primary" onclick="toggleFirstLoginSetup()">Enable Setup Popup</button>
             </div>
           </div>
         </div>
@@ -883,6 +1019,7 @@
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="MP4"> MP4</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="WAV"> WAV</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="URL"> URL</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="TEXT"> Song / Tune (TEXT)</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="DOCX"> DOCX</label>
             </div>
           </div>
@@ -973,6 +1110,7 @@
                 <option value="validator">Submission Validator</option>
                 <option value="operator">Attendance Operator</option>
                 <option value="organiser">Organiser (View-Only Monitor)</option>
+                <option value="judge">Event Judge (Rubric Scoring)</option>
               </select>
             </div>
           </div>
@@ -1067,9 +1205,9 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/js/data-store.js?v=20261204g"></script>
-  <script src="assets/js/portal-ui.js?v=20261204g"></script>
-  <script src="assets/js/admin-portal.js?v=20261204g"></script>
+  <script src="assets/js/data-store.js?v=20261207l"></script>
+  <script src="assets/js/portal-ui.js?v=20261207l"></script>
+  <script src="assets/js/admin-portal.js?v=20261207l"></script>
   <script>
     async function adminLogout() {
       const ok = await IndepUI.confirm({
