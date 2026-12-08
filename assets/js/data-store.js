@@ -78,7 +78,6 @@ const DEFAULT_REF_DEPARTMENTS = [
   ['Electronics', 's2_electronics', 'ELE', 'Shift II'],
   ['English', 's2_english', 'ENG2', 'Shift II'],
   ['Information Technology', 's2_it', 'IT', 'Shift II'],
-  ['Mathematics', 's2_maths', 'MAT2', 'Shift II'],
   ['Physics', 's2_physics', 'PHY2', 'Shift II'],
   ['Psychology', 's2_psychology', 'PSY', 'Shift II'],
   ['Strategic Finance', 's2_sf', 'SF', 'Shift II']
@@ -198,6 +197,21 @@ class IndepDataEngine {
       localStorage.setItem(STORAGE_KEYS.DEPARTMENTS, JSON.stringify(curDepts));
 
       localStorage.setItem(STORAGE_KEYS.REF_SEEDED, 'true');
+    }
+
+    // One-time cleanup: remove stray Shift II Mathematics (s2_maths) if unused so total Departments = 29
+    if (!localStorage.getItem('indep2026_dept29_v1')) {
+      try {
+        const curDepts = JSON.parse(localStorage.getItem(STORAGE_KEYS.DEPARTMENTS) || '[]');
+        const curRegs = JSON.parse(localStorage.getItem(STORAGE_KEYS.REGISTRATIONS) || '[]');
+        const curSubs = JSON.parse(localStorage.getItem(STORAGE_KEYS.SUBMISSIONS) || '[]');
+        const used = curRegs.some(r => r.departmentId === 'dept_s2_maths') || curSubs.some(s => s.departmentId === 'dept_s2_maths');
+        if (!used && curDepts.some(d => d.id === 'dept_s2_maths' || d.username === 's2_maths')) {
+          const cleaned = curDepts.filter(d => d.id !== 'dept_s2_maths' && d.username !== 's2_maths');
+          localStorage.setItem(STORAGE_KEYS.DEPARTMENTS, JSON.stringify(cleaned));
+        }
+        localStorage.setItem('indep2026_dept29_v1', 'true');
+      } catch (e) {}
     }
   }
 

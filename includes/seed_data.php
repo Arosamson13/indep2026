@@ -64,7 +64,6 @@ function getIndepReferenceDepartments(): array {
         ['Electronics', 's2_electronics', 'ELE', 'Shift II'],
         ['English', 's2_english', 'ENG2', 'Shift II'],
         ['Information Technology', 's2_it', 'IT', 'Shift II'],
-        ['Mathematics', 's2_maths', 'MAT2', 'Shift II'],
         ['Physics', 's2_physics', 'PHY2', 'Shift II'],
         ['Psychology', 's2_psychology', 'PSY', 'Shift II'],
         ['Strategic Finance', 's2_sf', 'SF', 'Shift II'],

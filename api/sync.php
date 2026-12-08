@@ -14,6 +14,32 @@ require_once __DIR__ . '/../includes/seed_data.php';
 require_once __DIR__ . '/backup.php';
 
 function ensureReferenceSeeded(PDO $pdo): void {
+    // One-time safe cleanup: remove stray s2_maths if it has no registrations/submissions so total Departments = 29
+    $chk29 = $pdo->prepare('SELECT 1 FROM indep_collections WHERE collection_key = :k LIMIT 1');
+    $chk29->execute([':k' => 'DEPT29_CLEANUP_V1']);
+    if (!$chk29->fetchColumn()) {
+        $selCol = $pdo->prepare('SELECT payload FROM indep_collections WHERE collection_key = :k LIMIT 1');
+        $selCol->execute([':k' => 'REGISTRATIONS']);
+        $regs = json_decode((string)($selCol->fetchColumn() ?: '[]'), true) ?: [];
+        $selCol->execute([':k' => 'SUBMISSIONS']);
+        $subs = json_decode((string)($selCol->fetchColumn() ?: '[]'), true) ?: [];
+        $used = false;
+        foreach ($regs as $r) { if (($r['departmentId'] ?? '') === 'dept_s2_maths') { $used = true; break; } }
+        if (!$used) { foreach ($subs as $s) { if (($s['departmentId'] ?? '') === 'dept_s2_maths') { $used = true; break; } } }
+        if (!$used) {
+            $selCol->execute([':k' => 'DEPARTMENTS']);
+            $depts = json_decode((string)($selCol->fetchColumn() ?: '[]'), true) ?: [];
+            $cleaned = array_values(array_filter($depts, static fn($d) => ($d['id'] ?? '') !== 'dept_s2_maths' && ($d['username'] ?? '') !== 's2_maths'));
+            if (count($cleaned) !== count($depts)) {
+                $insCol = $pdo->prepare('INSERT INTO indep_collections (collection_key, payload) VALUES (:k, :p) ON DUPLICATE KEY UPDATE payload = VALUES(payload)');
+                $insCol->execute([':k' => 'DEPARTMENTS', ':p' => json_encode($cleaned, JSON_UNESCAPED_UNICODE)]);
+                syncRelationalTable($pdo, 'DEPARTMENTS', $cleaned);
+            }
+        }
+        $insFlag = $pdo->prepare('INSERT INTO indep_collections (collection_key, payload) VALUES (:k, :p) ON DUPLICATE KEY UPDATE payload = VALUES(payload)');
+        $insFlag->execute([':k' => 'DEPT29_CLEANUP_V1', ':p' => 'true']);
+    }
+
     $chk = $pdo->prepare('SELECT 1 FROM indep_collections WHERE collection_key = :k LIMIT 1');
     $chk->execute([':k' => 'REF_SEEDED_V3']);
     if ($chk->fetchColumn()) {
