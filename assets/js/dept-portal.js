@@ -271,10 +271,12 @@ function renderDeptDashboard() {
     else if (r.members) totalParticipantsCount += r.members.length;
   });
 
-  // Unique registered events count
+  const subs = (IndepDataEngine.get('SUBMISSIONS') || []).filter(s => s.departmentId === user.departmentId || s.departmentName === user.departmentName);
+
+  // Unique registered events count + combined live Approved/Pending counts (registrations + submissions)
   const myEventIds = new Set(myRegs.map(r => r.eventId));
-  const myApprovedCount = myRegs.filter(r => r.status === 'Approved').length;
-  const myPendingCount = myRegs.filter(r => r.status === 'Pending' || r.status === 'Correction Required').length;
+  const myApprovedCount = myRegs.filter(r => r.status === 'Approved').length + subs.filter(s => s.status === 'Approved').length;
+  const myPendingCount = myRegs.filter(r => r.status === 'Pending' || r.status === 'Correction Required').length + subs.filter(s => s.status === 'Pending' || s.status === 'Correction Required').length;
 
   // Set Metric Cards (Real-time counts)
   const regCountEl = document.getElementById('deptStatRegs');

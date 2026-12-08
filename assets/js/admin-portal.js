@@ -104,6 +104,71 @@ function renderActiveModule(moduleId) {
 // -----------------------------------------------------------------------------
 // 1. DASHBOARD & ANALYTICS
 // -----------------------------------------------------------------------------
+window.renderRegistrationOverviewChart = function() {
+  const svg = document.getElementById('regOverviewSvg');
+  const yAxis = document.getElementById('regOverviewYAxis');
+  const xAxis = document.getElementById('regOverviewXAxis');
+  if (!svg || !yAxis || !xAxis) return;
+
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+  const range = document.getElementById('regOverviewRangeSelect')?.value || 'week';
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+
+  const now = new Date();
+  const dayOfWeek = (now.getDay() + 6) % 7; // 0 = Mon
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7);
+
+  regs.forEach(r => {
+    const rawDate = r.date || r.submittedAt;
+    if (!rawDate) return;
+    const dt = new Date(rawDate);
+    if (isNaN(dt.getTime())) return;
+    if (range === 'week' && (dt < weekStart || dt >= weekEnd)) return;
+    const idx = (dt.getDay() + 6) % 7;
+    counts[idx] += 1;
+  });
+
+  const maxData = Math.max(...counts, 1);
+  const yTop = Math.max(4, Math.ceil(maxData / 4) * 4);
+  const step = yTop / 4;
+  yAxis.innerHTML = [yTop, step * 3, step * 2, step, 0].map(v => `<span>${v}</span>`).join('');
+  xAxis.innerHTML = dayNames.map((d, i) => `<span>${d} (${counts[i]})</span>`).join('');
+
+  const xs = [20, 98, 176, 254, 332, 410, 495];
+  const pts = counts.map((c, i) => ({
+    x: xs[i],
+    y: Math.round(160 - (c / yTop) * 140),
+    c,
+    day: dayNames[i]
+  }));
+
+  let lineD = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const midX = Math.round((pts[i].x + pts[i + 1].x) / 2);
+    lineD += ` C ${midX} ${pts[i].y}, ${midX} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
+  }
+  const areaD = `${lineD} L ${pts[pts.length - 1].x} 160 L ${pts[0].x} 160 Z`;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="waveBlueGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1A64F0" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#1A64F0" stop-opacity="0.0"/>
+      </linearGradient>
+    </defs>
+    <line x1="0" y1="20" x2="520" y2="20" stroke="#EEF4FC" stroke-width="1" />
+    <line x1="0" y1="55" x2="520" y2="55" stroke="#EEF4FC" stroke-width="1" />
+    <line x1="0" y1="90" x2="520" y2="90" stroke="#EEF4FC" stroke-width="1" />
+    <line x1="0" y1="125" x2="520" y2="125" stroke="#EEF4FC" stroke-width="1" />
+    <line x1="0" y1="160" x2="520" y2="160" stroke="#EEF4FC" stroke-width="1" />
+    <path d="${areaD}" fill="url(#waveBlueGrad)"></path>
+    <path d="${lineD}" fill="none" stroke="#1A64F0" stroke-width="3" stroke-linecap="round"></path>
+    ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#1A64F0" stroke="#FFFFFF" stroke-width="2"><title>${p.day}: ${p.c} registration(s)</title></circle>`).join('')}
+  `;
+};
+
 function renderDashboard() {
   const depts = IndepDataEngine.get('DEPARTMENTS');
   const events = IndepDataEngine.get('EVENTS');
@@ -131,6 +196,8 @@ function renderDashboard() {
   if (elIndiv) elIndiv.innerText = individualRegs;
   if (elTeam) elTeam.innerText = teamRegs;
   if (elPending) elPending.innerText = pendingApprovals;
+
+  renderRegistrationOverviewChart();
 
   // Dynamic Recent Registrations list
   const recentRegsBox = document.getElementById('dashRecentRegsList');

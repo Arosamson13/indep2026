@@ -208,7 +208,7 @@ window.valDownloadSubmission = function(subId) {
   IndepUI.toast(`Downloaded ${sub.fileName}.`, 'success');
 };
 
-window.valSetStatus = function(subId, status) {
+window.valSetStatus = async function(subId, status) {
   const user = IndepDataEngine.getCurrentUser();
   const subs = IndepDataEngine.get('SUBMISSIONS') || [];
   const sub = subs.find(s => s.id === subId);
@@ -216,9 +216,10 @@ window.valSetStatus = function(subId, status) {
 
   sub.status = status;
   sub.remarks = status === 'Approved' ? `Approved by Validator (${user.name})` : sub.remarks;
-  IndepDataEngine.set('SUBMISSIONS', subs);
+  await IndepDataEngine.upsertItem('SUBMISSIONS', sub);
   IndepDataEngine.logActivity(`Validator ${user.name} marked "${sub.fileName}" as ${status}`, 'submission', user.name, 'validator');
   IndepDataEngine.pushNotification(`Submission ${status}`, `Your file ${sub.fileName} was marked ${status} by ${user.name}.`, sub.departmentId || 'all');
+  renderValidatorDashboard();
   renderValidatorSubmissions();
   IndepUI.toast(`Submission marked as ${status}.`, 'success');
 };
@@ -237,9 +238,10 @@ window.valRequestCorrection = async function(subId) {
   if (sub) {
     sub.status = 'Correction Required';
     sub.remarks = `${res.remark} — [${user.name}]`;
-    IndepDataEngine.set('SUBMISSIONS', subs);
+    await IndepDataEngine.upsertItem('SUBMISSIONS', sub);
     IndepDataEngine.logActivity(`Validator ${user.name} requested correction on "${sub.fileName}": ${res.remark}`, 'submission', user.name, 'validator');
     IndepDataEngine.pushNotification('Correction Required', `Remark on ${sub.fileName}: ${res.remark}`, sub.departmentId || 'all');
+    renderValidatorDashboard();
     renderValidatorSubmissions();
     IndepUI.toast('Correction request sent to Department!', 'warning');
   }
@@ -259,9 +261,10 @@ window.valRejectSubmission = async function(subId) {
   if (sub) {
     sub.status = 'Rejected';
     sub.remarks = `Rejected: ${res.reason} — [${user.name}]`;
-    IndepDataEngine.set('SUBMISSIONS', subs);
+    await IndepDataEngine.upsertItem('SUBMISSIONS', sub);
     IndepDataEngine.logActivity(`Validator ${user.name} rejected "${sub.fileName}": ${res.reason}`, 'submission', user.name, 'validator');
     IndepDataEngine.pushNotification('Submission Rejected', `${sub.fileName}: ${res.reason}`, sub.departmentId || 'all');
+    renderValidatorDashboard();
     renderValidatorSubmissions();
     IndepUI.toast('Submission rejected.', 'error');
   }
@@ -271,3 +274,9 @@ window.addEventListener('indep:db-synced', () => {
   const activeMod = document.querySelector('.portal-module-view.active');
   if (activeMod) renderValidatorModule(activeMod.id);
 });
+
+setInterval(() => {
+  if (!document.hidden && !document.querySelector('.portal-modal-backdrop.active')) {
+    IndepDataEngine.syncFromServer();
+  }
+}, 20000);
