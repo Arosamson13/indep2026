@@ -439,7 +439,11 @@ class IndepDataEngine {
     Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
     localStorage.setItem(STORAGE_KEYS.CLEAN_VERSION, 'true');
     this.init();
-    fetch('api/sync.php?action=reset_all', { method: 'POST' }).catch(() => {});
+    fetch('api/sync.php?action=reset_all', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'INDEP_RESET_CONFIRMED' })
+    }).catch(() => {});
   }
 
   static _applyLocalCache(key, value) {

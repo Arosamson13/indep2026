@@ -65,6 +65,7 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'backup.php') {
         $pdo = IndepDB::connect();
         if ($action === 'download') {
             $payload = buildFullBackupPayload($pdo);
+            indepWriteDbAuditLog($pdo, 'backup_download', null, 'Downloaded full JSON backup', 'success', 'Administrator');
             $fname = 'indep2026-backup-' . date('Y-m-d_H-i') . '.json';
             header('Content-Type: application/json; charset=utf-8');
             header('Content-Disposition: attachment; filename="' . $fname . '"');
@@ -74,6 +75,7 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'backup.php') {
 
         if ($action === 'run') {
             $latest = ensureDailyAutoBackup($pdo, true);
+            indepWriteDbAuditLog($pdo, 'backup_run', null, "Manual auto-backup: " . ($latest ?? 'none'), 'success', 'Administrator');
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['success' => true, 'backup_file' => $latest]);
             exit;

@@ -883,6 +883,7 @@
               <button type="button" class="btn btn-primary" onclick="downloadFullBackup()">Download Full Backup (JSON)</button>
               <button type="button" class="btn btn-secondary" onclick="runServerBackupNow()">Run Auto-Backup Now</button>
               <button type="button" class="btn btn-secondary" onclick="checkDbConnectionAndSync()">Check DB Connection &amp; Sync</button>
+              <button type="button" class="btn btn-secondary" onclick="viewDatabaseAuditLogs()">View DB Audit Log</button>
               <button type="button" class="btn btn-secondary" onclick="recoverServerDataNow()" style="background:#059669;color:#FFFFFF;border-color:#059669;">Recover Missing Submissions &amp; Logs</button>
             </div>
           </div>
@@ -1216,9 +1217,9 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/js/data-store.js?v=20261208e"></script>
+  <script src="assets/js/data-store.js?v=20261208f"></script>
   <script src="assets/js/portal-ui.js?v=20261208a"></script>
-  <script src="assets/js/admin-portal.js?v=20261208e"></script>
+  <script src="assets/js/admin-portal.js?v=20261208f"></script>
   <script>
     async function adminLogout() {
       const ok = await IndepUI.confirm({

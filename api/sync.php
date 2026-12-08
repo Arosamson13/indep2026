@@ -286,11 +286,12 @@ function syncRelationalTable(PDO $pdo, string $key, mixed $value): void {
             break;
 
         case 'ACTIVITIES':
-            $pdo->exec('DELETE FROM activities');
-            $stmt = $pdo->prepare('INSERT INTO activities (id, actor, role, category, action_text, display_time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $stmt = $pdo->prepare('INSERT INTO activities (id, actor, role, category, action_text, display_time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE actor = VALUES(actor), role = VALUES(role), category = VALUES(category), action_text = VALUES(action_text), display_time = VALUES(display_time)');
             foreach ($value as $act) {
+                $id = mb_substr((string)($act['id'] ?? ''), 0, 100);
+                if ($id === '') continue;
                 $stmt->execute([
-                    mb_substr((string)($act['id'] ?? ''), 0, 100),
+                    $id,
                     isset($act['actor']) ? mb_substr((string)$act['actor'], 0, 150) : null,
                     isset($act['role']) ? mb_substr((string)$act['role'], 0, 40) : null,
                     isset($act['type']) ? mb_substr((string)$act['type'], 0, 40) : null,
@@ -760,6 +761,8 @@ function mergeCollectionItems(PDO $pdo, string $key, mixed $incoming): mixed {
             $resp['relational_warning'] = $relWarning;
         }
         ensureDailyAutoBackup($pdo, false);
+        $countDesc = is_array($finalValue) ? (count($finalValue) . ' items') : 'object';
+        indepWriteDbAuditLog($pdo, 'save_key', $key, "Saved $key ($countDesc)", $relWarning === null ? 'success' : 'warning');
         echo json_encode($resp);
         exit;
     }
@@ -811,6 +814,9 @@ function mergeCollectionItems(PDO $pdo, string $key, mixed $incoming): mixed {
         }
 
         ensureDailyAutoBackup($pdo, false);
+        $itemLabel = (string)($item['id'] ?? '');
+        $actor = (string)($item['departmentName'] ?? $item['department'] ?? $item['actor'] ?? '');
+        indepWriteDbAuditLog($pdo, 'upsert_item', $key, "Upserted item $itemLabel into $key", 'success', $actor ?: null);
         echo json_encode(['success' => true, 'key' => $key, 'data' => $list]);
         exit;
     }
@@ -858,7 +864,21 @@ function mergeCollectionItems(PDO $pdo, string $key, mixed $incoming): mixed {
         exit;
     }
 
+    if ($action === 'db_logs' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+        $stmt = $pdo->query('SELECT id, action_type, collection_key, actor, ip_address, details, status, created_at FROM db_audit_logs ORDER BY id DESC LIMIT 150');
+        echo json_encode(['success' => true, 'logs' => $stmt->fetchAll()]);
+        exit;
+    }
+
     if ($action === 'reset_all' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $raw = file_get_contents('php://input');
+        $input = json_decode($raw ?: '', true);
+        if (!is_array($input) || ($input['confirm'] ?? '') !== 'INDEP_RESET_CONFIRMED') {
+            indepWriteDbAuditLog($pdo, 'reset_all_blocked', null, 'Blocked unconfirmed reset_all request', 'blocked');
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Confirmation token required for database reset.']);
+            exit;
+        }
         foreach ([
             'indep_collections', 'departments', 'events', 'registrations',
             'submissions', 'announcements', 'gallery_photos', 'gallery_albums',
@@ -866,6 +886,7 @@ function mergeCollectionItems(PDO $pdo, string $key, mixed $incoming): mixed {
         ] as $tbl) {
             $pdo->exec("TRUNCATE TABLE `$tbl`");
         }
+        indepWriteDbAuditLog($pdo, 'reset_all', null, 'All portal tables truncated by confirmed reset', 'success', 'Administrator');
         echo json_encode(['success' => true, 'message' => 'All tables cleared.']);
         exit;
     }
@@ -876,10 +897,11 @@ function mergeCollectionItems(PDO $pdo, string $key, mixed $incoming): mixed {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
+    @error_log('[INDEP sync.php] ' . $e->getMessage());
     http_response_code(503);
     echo json_encode([
         'success' => false,
         'connected' => false,
-        'message' => 'Database sync error: ' . $e->getMessage()
+        'message' => 'Database sync temporarily unavailable.'
     ]);
 }

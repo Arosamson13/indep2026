@@ -80,6 +80,12 @@ if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
     exit;
 }
 
+try {
+    require_once __DIR__ . '/../includes/db.php';
+    $pdoLog = IndepDB::connect();
+    indepWriteDbAuditLog($pdoLog, 'file_upload', 'SUBMISSIONS', "Uploaded $originalName -> uploads/$folder/$targetName ($ext)", 'success');
+} catch (Throwable $e) {}
+
 echo json_encode([
     'success' => true,
     'url' => 'uploads/' . $folder . '/' . $targetName,

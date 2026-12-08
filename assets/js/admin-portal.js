@@ -2697,6 +2697,47 @@ window.recoverServerDataNow = async function() {
   IndepUI.toast('Server data recovery requires the live PHP/MySQL host.', 'warning');
 };
 
+window.viewDatabaseAuditLogs = async function() {
+  try {
+    const res = await fetch('api/sync.php?action=db_logs', { cache: 'no-store' });
+    const ct = res.headers.get('content-type') || '';
+    if (res.ok && ct.includes('application/json')) {
+      const d = await res.json();
+      if (d.success && Array.isArray(d.logs)) {
+        const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const rows = d.logs.length > 0
+          ? d.logs.map(l => `
+              <tr>
+                <td style="white-space:nowrap;font-size:0.78rem;color:#64748B;">${esc(l.created_at)}</td>
+                <td><span class="status-pill approved" style="font-size:0.72rem;">${esc(l.action_type)}</span></td>
+                <td style="font-weight:700;font-size:0.8rem;">${esc(l.collection_key || '—')}</td>
+                <td style="font-size:0.78rem;">${esc(l.actor || '—')}<br><small style="color:#8E9BAE;">${esc(l.ip_address || '')}</small></td>
+                <td style="font-size:0.8rem;">${esc(l.details || '')}</td>
+              </tr>`).join('')
+          : '<tr><td colspan="5" style="text-align:center;padding:20px;color:#8E9BAE;">No database audit logs recorded yet.</td></tr>';
+        const modal = document.createElement('div');
+        modal.className = 'portal-modal-backdrop active';
+        modal.innerHTML = `
+          <div class="portal-modal-card" style="max-width:860px;width:95%;max-height:85vh;display:flex;flex-direction:column;">
+            <div class="portal-modal-header">
+              <h3 style="margin:0;font-family:var(--font-display);font-size:1.2rem;color:#0A1C3E;">MySQL Database Audit Logs (Latest 150)</h3>
+              <button type="button" style="border:none;background:transparent;font-size:1.3rem;cursor:pointer;" onclick="this.closest('.portal-modal-backdrop').remove()">✕</button>
+            </div>
+            <div style="overflow:auto;flex:1;margin-top:10px;">
+              <table class="portal-data-table">
+                <thead><tr><th>Time</th><th>Action</th><th>Table / Key</th><th>Actor / IP</th><th>Details</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>`;
+        document.body.appendChild(modal);
+        return;
+      }
+    }
+  } catch (err) {}
+  IndepUI.toast('MySQL DB audit log viewer requires the live PHP/MySQL host.', 'info');
+};
+
 window.downloadFullBackup = function() {
   if (IndepDataEngine._dbConnected) {
     window.location.href = 'api/backup.php?action=download';

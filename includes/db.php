@@ -5,7 +5,33 @@
 
 declare(strict_types=1);
 
+@ini_set('display_errors', '0');
 require_once __DIR__ . '/db_config.php';
+
+function indepGetClientIp(): string {
+    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    if (str_contains((string)$ip, ',')) {
+        $ip = trim(explode(',', (string)$ip)[0]);
+    }
+    return mb_substr((string)$ip, 0, 64);
+}
+
+function indepWriteDbAuditLog(PDO $pdo, string $actionType, ?string $collectionKey = null, ?string $details = null, string $status = 'success', ?string $actor = null): void {
+    try {
+        $stmt = $pdo->prepare('INSERT INTO db_audit_logs (action_type, collection_key, actor, ip_address, user_agent, details, status) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $stmt->execute([
+            mb_substr($actionType, 0, 60),
+            $collectionKey !== null ? mb_substr($collectionKey, 0, 64) : null,
+            $actor !== null ? mb_substr($actor, 0, 150) : null,
+            indepGetClientIp(),
+            mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
+            $details,
+            mb_substr($status, 0, 30)
+        ]);
+    } catch (Throwable $e) {
+        // Never break primary operation if audit insert fails
+    }
+}
 
 class IndepDB {
     private static ?PDO $pdo = null;
