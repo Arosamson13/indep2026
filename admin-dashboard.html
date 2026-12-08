@@ -58,6 +58,12 @@
           </a>
         </li>
         <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-submission-summary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            Submission Summary
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
           <a class="sidebar-nav-link" data-target="mod-announcements">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
             Announcements
@@ -480,6 +486,80 @@
               <tbody id="submissionsTableBody">
                 <!-- Rendered via admin-portal.js -->
               </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================================
+           MODULE 5B: SUBMISSION SUMMARY (DEPARTMENT & EVENT WISE)
+           ===================================================================== -->
+      <section class="portal-module-view" id="mod-submission-summary">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Department &amp; Event Submission Summary</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Filter and view which departments have submitted or not submitted, summarized department-wise and event-wise.</p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" onclick="exportSubmissionSummaryCSV()">Export Summary CSV</button>
+          </div>
+        </div>
+
+        <!-- 4 Live Summary Cards -->
+        <div class="ref-metrics-grid" style="margin-bottom: 20px;">
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><span class="ref-metric-trend up">Required</span></div>
+            <div class="ref-metric-val" id="subSumTotalSlots">0</div>
+            <div class="ref-metric-label">Total Expected Slots</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><span class="ref-metric-trend up" style="background:#DCFCE7;color:#15803D;">Done</span></div>
+            <div class="ref-metric-val" id="subSumSubmittedCount" style="color:#15803D;">0</div>
+            <div class="ref-metric-label">Submitted</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><span class="ref-metric-trend" style="background:#FEE2E2;color:#B91C1C;">Missing</span></div>
+            <div class="ref-metric-val" id="subSumPendingCount" style="color:#B91C1C;">0</div>
+            <div class="ref-metric-label">Not Submitted</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-top"><span class="ref-metric-trend up">Progress</span></div>
+            <div class="ref-metric-val" id="subSumRate">0%</div>
+            <div class="ref-metric-label">Completion Rate</div>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div style="background: #FFFFFF; border: 1px solid #E2ECF8; border-radius: 18px; padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+          <select id="subSumViewMode" class="ref-select-pill" onchange="renderSubmissionSummaryModule()">
+            <option value="detail">Event × Department Detail</option>
+            <option value="dept">Department-wise Summary</option>
+            <option value="event">Event-wise Summary</option>
+          </select>
+          <select id="subSumStatusFilter" class="ref-select-pill" onchange="renderSubmissionSummaryModule()">
+            <option value="all">All (Submitted &amp; Not Submitted)</option>
+            <option value="submitted">Submitted Only</option>
+            <option value="not_submitted">Not Submitted Only</option>
+          </select>
+          <select id="subSumEventFilter" class="ref-select-pill" onchange="renderSubmissionSummaryModule()">
+            <option value="all">All Required Events</option>
+          </select>
+          <select id="subSumDeptFilter" class="ref-select-pill" onchange="renderSubmissionSummaryModule()">
+            <option value="all">All Departments</option>
+          </select>
+          <select id="subSumScopeFilter" class="ref-select-pill" onchange="renderSubmissionSummaryModule()">
+            <option value="registered">Registered Depts Only</option>
+            <option value="all_depts">All Active Depts</option>
+          </select>
+          <input type="text" id="subSumSearch" class="form-input-text" style="flex: 1; min-width: 190px;" oninput="renderSubmissionSummaryModule()" aria-label="Search department or event">
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead id="subSumTableHead"></thead>
+              <tbody id="subSumTableBody"></tbody>
             </table>
           </div>
         </div>
@@ -1201,7 +1281,7 @@
   <!-- Scripts -->
   <script src="assets/js/data-store.js?v=20261208f"></script>
   <script src="assets/js/portal-ui.js?v=20261208a"></script>
-  <script src="assets/js/admin-portal.js?v=20261208g"></script>
+  <script src="assets/js/admin-portal.js?v=20261208h"></script>
   <script>
     async function adminLogout() {
       const ok = await IndepUI.confirm({
