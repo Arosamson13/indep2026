@@ -30,10 +30,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function renderOrgModule(id) {
+  if (id === 'mod-org-sub-summary' && !window._orgSyncingTab) {
+    window._orgSyncingTab = true;
+    IndepDataEngine.syncFromServer().finally(() => { window._orgSyncingTab = false; });
+  }
   switch (id) {
     case 'mod-org-summary': renderOrgSummary(); break;
     case 'mod-org-registrations': renderOrgRegistrations(); break;
     case 'mod-org-submissions': renderOrgSubmissions(); break;
+    case 'mod-org-sub-summary': renderOrgSubmissionSummary(); break;
     case 'mod-org-attendance': renderOrgAttendance(); break;
   }
 }
@@ -236,7 +241,152 @@ window.renderOrgAttendance = function() {
   `).join('');
 };
 
+window.renderOrgSubmissionSummary = function() {
+  const depts = (IndepDataEngine.get('DEPARTMENTS') || []).filter(d => (d.status || 'active') === 'active');
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+  const subs = IndepDataEngine.get('SUBMISSIONS') || [];
+
+  const subEvents = events.filter(ev => ev.docFormatRequired && !['none', 'none required'].includes(String(ev.docFormatRequired).trim().toLowerCase()));
+  const evSel = document.getElementById('orgSubSumEventFilter');
+  const deptSel = document.getElementById('orgSubSumDeptFilter');
+  if (evSel) {
+    const prev = evSel.value || 'all';
+    evSel.innerHTML = '<option value="all">All Required Events</option>' +
+      subEvents.map(e => `<option value="${e.id}" ${prev === e.id ? 'selected' : ''}>${e.name} (${e.docFormatRequired})</option>`).join('');
+  }
+  if (deptSel) {
+    const prevD = deptSel.value || 'all';
+    deptSel.innerHTML = '<option value="all">All Departments</option>' +
+      depts.map(d => `<option value="${d.id}" ${prevD === d.id ? 'selected' : ''}>${d.name}</option>`).join('');
+  }
+
+  const getSlots = (fmtStr) => {
+    const raw = String(fmtStr || '').trim();
+    if (/[,+&]/.test(raw)) {
+      const parts = raw.split(/[,+&]/).map(p => p.trim()).filter(Boolean);
+      if (parts.length > 1) return parts;
+    }
+    return [raw || 'File'];
+  };
+
+  const scope = document.getElementById('orgSubSumScopeFilter')?.value || 'registered';
+  const evFilter = evSel?.value || 'all';
+  const deptFilter = deptSel?.value || 'all';
+  const statusFilter = document.getElementById('orgSubSumStatusFilter')?.value || 'all';
+  const q = (document.getElementById('orgSubSumSearch')?.value || '').trim().toLowerCase();
+
+  const rows = [];
+  subEvents.forEach(ev => {
+    if (evFilter !== 'all' && ev.id !== evFilter) return;
+    const slots = getSlots(ev.docFormatRequired);
+    depts.forEach(dept => {
+      if (deptFilter !== 'all' && dept.id !== deptFilter) return;
+      if (Array.isArray(ev.allowedDepartments) && !ev.allowedDepartments.includes(dept.id)) return;
+      const reg = regs.find(r => (r.eventId === ev.id || r.eventName === ev.name) && (r.departmentId === dept.id || r.departmentName === dept.name));
+      if (scope === 'registered' && !reg) return;
+      slots.forEach(slot => {
+        const slotUpper = slot.toUpperCase();
+        const matchedSub = subs.find(s => {
+          const sameEv = s.eventId === ev.id || (s.eventName || s.event) === ev.name;
+          const sameDept = s.departmentId === dept.id || (s.departmentName || s.department) === dept.name;
+          if (!sameEv || !sameDept) return false;
+          if (slots.length === 1) return true;
+          const sf = String(s.slotFormat || s.format || '').toUpperCase();
+          const ext = (s.fileName || '').split('.').pop().toUpperCase();
+          return sf === slotUpper || ext === slotUpper;
+        });
+        const isSubmitted = Boolean(matchedSub);
+        if (statusFilter === 'submitted' && !isSubmitted) return;
+        if (statusFilter === 'not_submitted' && isSubmitted) return;
+        if (q) {
+          const hay = `${dept.name} ${dept.code || ''} ${dept.shift || ''} ${ev.name} ${slot} ${matchedSub ? matchedSub.fileName : ''}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        rows.push({
+          deptId: dept.id, deptName: dept.name, deptCode: dept.code || '', deptShift: dept.shift || '',
+          eventId: ev.id, eventName: ev.name, slot,
+          regStatus: reg ? (reg.status || 'Registered') : 'Not Registered',
+          isSubmitted, sub: matchedSub || null
+        });
+      });
+    });
+  });
+
+  const totalSlots = rows.length;
+  const submittedCount = rows.filter(r => r.isSubmitted).length;
+  const notSubmittedCount = totalSlots - submittedCount;
+  const rate = totalSlots > 0 ? Math.round((submittedCount / totalSlots) * 100) : 0;
+  document.getElementById('orgSubSumTotalSlots').innerText = totalSlots;
+  document.getElementById('orgSubSumSubmittedCount').innerText = submittedCount;
+  document.getElementById('orgSubSumPendingCount').innerText = notSubmittedCount;
+  document.getElementById('orgSubSumRate').innerText = `${rate}%`;
+
+  const viewMode = document.getElementById('orgSubSumViewMode')?.value || 'detail';
+  const thead = document.getElementById('orgSubSumTableHead');
+  const tbody = document.getElementById('orgSubSumTableBody');
+  if (!thead || !tbody) return;
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  if (viewMode === 'dept') {
+    thead.innerHTML = `<tr><th>Department</th><th>Expected Slots</th><th>Submitted</th><th>Not Submitted</th><th>Missing Event Slots</th><th>Status</th></tr>`;
+    const byDept = new Map();
+    rows.forEach(r => {
+      if (!byDept.has(r.deptId)) byDept.set(r.deptId, { deptName: r.deptName, deptCode: r.deptCode, deptShift: r.deptShift, total: 0, submitted: 0, missing: [] });
+      const d = byDept.get(r.deptId);
+      d.total += 1;
+      if (r.isSubmitted) d.submitted += 1;
+      else d.missing.push(`${r.eventName} (${r.slot})`);
+    });
+    const list = Array.from(byDept.values());
+    tbody.innerHTML = list.length ? list.map(d => {
+      const miss = d.total - d.submitted;
+      return `<tr><td><strong>${esc(d.deptName)}</strong><br><small style="color:#8E9BAE;">${esc(d.deptCode)} ${d.deptShift ? '• ' + esc(d.deptShift) : ''}</small></td><td><strong>${d.total}</strong></td><td><span class="status-pill approved">${d.submitted}</span></td><td><span class="status-pill ${miss > 0 ? 'rejected' : 'approved'}">${miss}</span></td><td style="font-size:0.82rem;color:#475569;max-width:300px;">${d.missing.length ? d.missing.map(esc).join(', ') : '<span style="color:#15803D;">All Completed</span>'}</td><td><span class="status-pill ${miss === 0 ? 'approved' : 'pending'}">${miss === 0 ? 'All Submitted' : 'Pending'}</span></td></tr>`;
+    }).join('') : `<tr><td colspan="6" style="text-align:center;color:#8E9BAE;padding:24px;">No matching department records found.</td></tr>`;
+    return;
+  }
+
+  if (viewMode === 'event') {
+    thead.innerHTML = `<tr><th>Event &amp; Slot</th><th>Expected Depts</th><th>Submitted</th><th>Not Submitted</th><th>Missing Departments</th><th>Completion</th></tr>`;
+    const byEv = new Map();
+    rows.forEach(r => {
+      const key = `${r.eventId}__${r.slot}`;
+      if (!byEv.has(key)) byEv.set(key, { eventName: r.eventName, slot: r.slot, total: 0, submitted: 0, missingDepts: [] });
+      const evObj = byEv.get(key);
+      evObj.total += 1;
+      if (r.isSubmitted) evObj.submitted += 1;
+      else evObj.missingDepts.push(r.deptName.replace(/^Department of\s+/i, ''));
+    });
+    const list = Array.from(byEv.values());
+    tbody.innerHTML = list.length ? list.map(evObj => {
+      const miss = evObj.total - evObj.submitted;
+      const pct = evObj.total > 0 ? Math.round((evObj.submitted / evObj.total) * 100) : 0;
+      return `<tr><td><strong>${esc(evObj.eventName)}</strong><br><small style="color:#1A64F0;font-weight:700;">Format: ${esc(evObj.slot)}</small></td><td><strong>${evObj.total}</strong></td><td><span class="status-pill approved">${evObj.submitted}</span></td><td><span class="status-pill ${miss > 0 ? 'rejected' : 'approved'}">${miss}</span></td><td style="font-size:0.82rem;color:#475569;max-width:320px;">${evObj.missingDepts.length ? evObj.missingDepts.map(esc).join(', ') : '<span style="color:#15803D;">All Submitted</span>'}</td><td><span class="status-pill ${pct === 100 ? 'approved' : 'pending'}">${pct}%</span></td></tr>`;
+    }).join('') : `<tr><td colspan="6" style="text-align:center;color:#8E9BAE;padding:24px;">No matching event records found.</td></tr>`;
+    return;
+  }
+
+  thead.innerHTML = `<tr><th>Department</th><th>Event &amp; Format</th><th>Registration</th><th>Submission Status</th><th>Submitted File / Details</th></tr>`;
+  tbody.innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td><strong>${esc(r.deptName)}</strong><br><small style="color:#8E9BAE;">${esc(r.deptCode)} ${r.deptShift ? '• ' + esc(r.deptShift) : ''}</small></td>
+      <td><strong>${esc(r.eventName)}</strong><br><small style="color:#1A64F0;font-weight:700;">${esc(r.slot)}</small></td>
+      <td><span class="status-pill ${r.regStatus === 'Not Registered' ? 'pending' : 'approved'}">${esc(r.regStatus)}</span></td>
+      <td><span class="status-pill ${r.isSubmitted ? 'approved' : 'rejected'}">${r.isSubmitted ? 'Submitted' : 'Not Submitted'}</span></td>
+      <td style="font-size:0.84rem;">${r.sub ? `<div style="font-weight:700;color:#0A1C3E;">${esc(r.sub.fileName)}</div><small style="color:#64748B;">${esc(r.sub.status || 'Pending')} • ${esc(r.sub.submittedAt || r.sub.date || '')}</small>` : '<span style="color:#94A3B8;">Awaiting submission</span>'}</td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:#8E9BAE;padding:24px;">No matching records found.</td></tr>`;
+};
+
 window.addEventListener('indep:db-synced', () => {
   const active = document.querySelector('.portal-module-view.active');
-  if (active) renderOrgModule(active.id);
+  if (active) {
+    window._orgSyncingTab = true;
+    try { renderOrgModule(active.id); } finally { window._orgSyncingTab = false; }
+  }
 });
+
+setInterval(() => {
+  if (!document.hidden && !document.querySelector('.portal-modal-backdrop.active')) {
+    IndepDataEngine.syncFromServer();
+  }
+}, 20000);

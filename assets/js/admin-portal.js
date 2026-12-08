@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function renderActiveModule(moduleId) {
-  if (['mod-dashboard', 'mod-submissions', 'mod-submission-summary', 'mod-logs', 'mod-registrations'].includes(moduleId) && !window._indepSyncingFromTab) {
+  if (['mod-dashboard', 'mod-submissions', 'mod-submission-summary', 'mod-attendance-summary', 'mod-logs', 'mod-registrations'].includes(moduleId) && !window._indepSyncingFromTab) {
     window._indepSyncingFromTab = true;
     IndepDataEngine.syncFromServer().finally(() => { window._indepSyncingFromTab = false; });
   }
@@ -92,6 +92,7 @@ function renderActiveModule(moduleId) {
     case 'mod-registrations': renderRegistrationModule(); break;
     case 'mod-submissions': renderSubmissionModule(); break;
     case 'mod-submission-summary': renderSubmissionSummaryModule(); break;
+    case 'mod-attendance-summary': renderAttendanceSummaryModule(); break;
     case 'mod-announcements': renderAnnouncementModule(); break;
     case 'mod-staff': renderStaffModule(); break;
     case 'mod-judges': renderJudgesModule(); break;
@@ -1993,6 +1994,206 @@ window.exportSubmissionSummaryCSV = function() {
   a.download = `indep2026-submission-summary-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   IndepUI.toast('Submission summary CSV exported!', 'success');
+};
+
+// -----------------------------------------------------------------------------
+// 5C. EVENT ATTENDANCE STATUS & NAME LIST
+// -----------------------------------------------------------------------------
+function getAttendanceSummaryRows() {
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+  const attendance = IndepDataEngine.get('ATTENDANCE') || [];
+
+  const evFilter = document.getElementById('attSumEventFilter')?.value || 'all';
+  const deptFilter = document.getElementById('attSumDeptFilter')?.value || 'all';
+  const statusFilter = document.getElementById('attSumStatusFilter')?.value || 'all';
+  const q = (document.getElementById('attSumSearch')?.value || '').trim().toLowerCase();
+
+  const rows = [];
+  regs.forEach(r => {
+    const ev = events.find(e => e.id === r.eventId || e.name === r.eventName);
+    const evId = ev ? ev.id : (r.eventId || '');
+    const evName = ev ? ev.name : (r.eventName || 'Event');
+    if (evFilter !== 'all' && evId !== evFilter && evName !== evFilter) return;
+    if (deptFilter !== 'all' && r.departmentId !== deptFilter && r.departmentName !== deptFilter) return;
+
+    const members = [];
+    if (r.type === 'Individual' && r.participant) {
+      members.push({
+        name: r.participant.name || 'Participant',
+        rollNo: (r.participant.rollNo || r.participant.roll || 'N/A').toUpperCase(),
+        role: 'Solo Participant'
+      });
+    } else {
+      const list = r.members || r.participants || [];
+      list.forEach(m => {
+        members.push({
+          name: m.name || 'Member',
+          rollNo: (m.rollNo || m.roll || 'N/A').toUpperCase(),
+          role: m.role || 'Team Member'
+        });
+      });
+    }
+    if (Array.isArray(r.accompanists)) {
+      r.accompanists.forEach(acc => {
+        members.push({
+          name: acc.name || 'Accompanist',
+          rollNo: (acc.rollNo || acc.roll || 'ACCOMP').toUpperCase(),
+          role: `Accompanist (${acc.instrument || 'Crew'})`
+        });
+      });
+    }
+
+    members.forEach(m => {
+      const attRec = attendance.find(a =>
+        (!a.registrationId || a.registrationId === r.id) &&
+        (!a.eventId || a.eventId === evId) &&
+        String(a.rollNo || '').toUpperCase() === m.rollNo &&
+        (!a.status || String(a.status).toLowerCase() === 'present')
+      );
+      const isPresent = Boolean(attRec);
+      if (statusFilter === 'present' && !isPresent) return;
+      if (statusFilter === 'absent' && isPresent) return;
+
+      if (q) {
+        const hay = `${m.name} ${m.rollNo} ${m.role} ${evName} ${r.departmentName || ''} ${r.lotNumber || ''}`.toLowerCase();
+        if (!hay.includes(q)) return;
+      }
+
+      rows.push({
+        regId: r.id,
+        eventId: evId,
+        eventName: evName,
+        departmentId: r.departmentId || '',
+        departmentName: r.departmentName || '',
+        lotNumber: r.lotNumber || '',
+        participantName: m.name,
+        rollNo: m.rollNo,
+        memberRole: m.role,
+        isPresent,
+        checkedInAt: attRec ? (attRec.checkedInAt || '') : '',
+        operatorName: attRec ? (attRec.operatorName || attRec.operatorUsername || 'Desk') : ''
+      });
+    });
+  });
+
+  return rows;
+}
+
+window.renderAttendanceSummaryModule = function() {
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const depts = (IndepDataEngine.get('DEPARTMENTS') || []).filter(d => (d.status || 'active') === 'active');
+
+  const evSel = document.getElementById('attSumEventFilter');
+  const deptSel = document.getElementById('attSumDeptFilter');
+  if (evSel) {
+    const prev = evSel.value || 'all';
+    evSel.innerHTML = '<option value="all">All Events</option>' +
+      events.map(e => `<option value="${e.id}" ${prev === e.id ? 'selected' : ''}>${e.name}</option>`).join('');
+  }
+  if (deptSel) {
+    const prevD = deptSel.value || 'all';
+    deptSel.innerHTML = '<option value="all">All Departments</option>' +
+      depts.map(d => `<option value="${d.id}" ${prevD === d.id ? 'selected' : ''}>${d.name}</option>`).join('');
+  }
+
+  const rows = getAttendanceSummaryRows();
+  const total = rows.length;
+  const present = rows.filter(r => r.isPresent).length;
+  const absent = total - present;
+  const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+
+  const elTotal = document.getElementById('attSumTotal');
+  const elPres = document.getElementById('attSumPresent');
+  const elAbs = document.getElementById('attSumAbsent');
+  const elRate = document.getElementById('attSumRate');
+  if (elTotal) elTotal.innerText = total;
+  if (elPres) elPres.innerText = present;
+  if (elAbs) elAbs.innerText = absent;
+  if (elRate) elRate.innerText = `${rate}%`;
+
+  const viewMode = document.getElementById('attSumViewMode')?.value || 'list';
+  const thead = document.getElementById('attSumTableHead');
+  const tbody = document.getElementById('attSumTableBody');
+  if (!thead || !tbody) return;
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  if (viewMode === 'event') {
+    thead.innerHTML = `<tr><th>Event</th><th>Expected</th><th>Present</th><th>Not Checked In</th><th>Participant Name List</th><th>Rate</th></tr>`;
+    const byEv = new Map();
+    rows.forEach(r => {
+      const k = r.eventId || r.eventName;
+      if (!byEv.has(k)) byEv.set(k, { eventName: r.eventName, total: 0, present: 0, names: [] });
+      const obj = byEv.get(k);
+      obj.total += 1;
+      if (r.isPresent) obj.present += 1;
+      obj.names.push(`${r.participantName} (${r.rollNo}) [${r.isPresent ? 'Present' : 'Pending'}]`);
+    });
+    const list = Array.from(byEv.values());
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#8E9BAE;">No matching event attendance records found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(evObj => {
+      const abs = evObj.total - evObj.present;
+      const pct = evObj.total > 0 ? Math.round((evObj.present / evObj.total) * 100) : 0;
+      return `
+        <tr>
+          <td><strong>${esc(evObj.eventName)}</strong></td>
+          <td><strong>${evObj.total}</strong></td>
+          <td><span class="status-pill approved">${evObj.present}</span></td>
+          <td><span class="status-pill ${abs > 0 ? 'rejected' : 'approved'}">${abs}</span></td>
+          <td style="font-size:0.8rem;color:#334155;max-width:360px;">${evObj.names.map(esc).join(', ')}</td>
+          <td><span class="status-pill ${pct === 100 ? 'approved' : 'pending'}">${pct}%</span></td>
+        </tr>`;
+    }).join('');
+    return;
+  }
+
+  thead.innerHTML = `<tr><th>Participant Name</th><th>Roll No</th><th>Event</th><th>Department &amp; Lot</th><th>Attendance Status</th><th>Check-In Details</th></tr>`;
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#8E9BAE;">No matching participants found for the selected filters.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${esc(r.participantName)}</strong><br><small style="color:#64748B;">${esc(r.memberRole)}</small></td>
+      <td style="font-family:monospace;font-weight:700;color:#1A64F0;">${esc(r.rollNo)}</td>
+      <td><strong>${esc(r.eventName)}</strong></td>
+      <td>${esc(r.departmentName)}${r.lotNumber ? `<br><span class="status-pill correction" style="font-size:0.7rem;">Lot: ${esc(r.lotNumber)}</span>` : ''}</td>
+      <td><span class="status-pill ${r.isPresent ? 'approved' : 'pending'}">${r.isPresent ? 'Present' : 'Not Checked In'}</span></td>
+      <td style="font-size:0.82rem;color:#475569;">${r.isPresent ? `${esc(r.checkedInAt)}<br><small>${esc(r.operatorName)}</small>` : '<span style="color:#94A3B8;">Awaiting check-in</span>'}</td>
+    </tr>
+  `).join('');
+};
+
+window.exportAttendanceSummaryCSV = function() {
+  const rows = getAttendanceSummaryRows();
+  if (rows.length === 0) {
+    return IndepUI.toast('No attendance rows to export for the current filters.', 'warning');
+  }
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Participant Name', 'Roll No', 'Role', 'Event', 'Department', 'Lot Number', 'Attendance Status', 'Checked In At', 'Operator'];
+  const lines = [headers.join(',')];
+  rows.forEach(r => {
+    lines.push([
+      csvEsc(r.participantName),
+      csvEsc(r.rollNo),
+      csvEsc(r.memberRole),
+      csvEsc(r.eventName),
+      csvEsc(r.departmentName),
+      csvEsc(r.lotNumber),
+      csvEsc(r.isPresent ? 'Present' : 'Not Checked In'),
+      csvEsc(r.checkedInAt),
+      csvEsc(r.operatorName)
+    ].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `indep2026-attendance-summary-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  IndepUI.toast('Attendance summary CSV exported!', 'success');
 };
 
 // -----------------------------------------------------------------------------

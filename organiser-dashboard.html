@@ -39,6 +39,12 @@
           </a>
         </li>
         <li class="sidebar-nav-item">
+          <a class="sidebar-nav-link" data-target="mod-org-sub-summary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            Submission Summary
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
           <a class="sidebar-nav-link" data-target="mod-org-attendance">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
             Attendance View
@@ -181,6 +187,68 @@
         </div>
       </section>
 
+      <!-- MODULE 3B: SUBMISSION SUMMARY (VIEW ONLY) -->
+      <section class="portal-module-view" id="mod-org-sub-summary">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+          <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Submission Summary (View Only)</h1>
+            <p style="color: #5E718D; font-size: 0.95rem;">Read-only department and event-wise summary of submitted and pending entries.</p>
+          </div>
+        </div>
+
+        <div class="ref-metrics-grid" style="margin-bottom: 20px;">
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgSubSumTotalSlots">0</div>
+            <div class="ref-metric-label">Total Expected Slots</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgSubSumSubmittedCount" style="color:#15803D;">0</div>
+            <div class="ref-metric-label">Submitted</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgSubSumPendingCount" style="color:#B91C1C;">0</div>
+            <div class="ref-metric-label">Not Submitted</div>
+          </div>
+          <div class="ref-metric-card">
+            <div class="ref-metric-val" id="orgSubSumRate">0%</div>
+            <div class="ref-metric-label">Completion Rate</div>
+          </div>
+        </div>
+
+        <div style="background: #FFFFFF; border: 1px solid #E2ECF8; border-radius: 18px; padding: 14px 18px; margin-bottom: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <select id="orgSubSumViewMode" class="ref-select-pill" onchange="renderOrgSubmissionSummary()">
+            <option value="detail">Event × Department Detail</option>
+            <option value="dept">Department-wise Summary</option>
+            <option value="event">Event-wise Summary</option>
+          </select>
+          <select id="orgSubSumStatusFilter" class="ref-select-pill" onchange="renderOrgSubmissionSummary()">
+            <option value="all">All (Submitted &amp; Not Submitted)</option>
+            <option value="submitted">Submitted Only</option>
+            <option value="not_submitted">Not Submitted Only</option>
+          </select>
+          <select id="orgSubSumEventFilter" class="ref-select-pill" onchange="renderOrgSubmissionSummary()">
+            <option value="all">All Required Events</option>
+          </select>
+          <select id="orgSubSumDeptFilter" class="ref-select-pill" onchange="renderOrgSubmissionSummary()">
+            <option value="all">All Departments</option>
+          </select>
+          <select id="orgSubSumScopeFilter" class="ref-select-pill" onchange="renderOrgSubmissionSummary()">
+            <option value="registered">Registered Depts Only</option>
+            <option value="all_depts">All Active Depts</option>
+          </select>
+          <input type="text" id="orgSubSumSearch" class="form-input-text" style="flex: 1; min-width: 180px;" oninput="renderOrgSubmissionSummary()" aria-label="Search department or event">
+        </div>
+
+        <div class="portal-table-card">
+          <div style="overflow-x: auto;">
+            <table class="portal-data-table">
+              <thead id="orgSubSumTableHead"></thead>
+              <tbody id="orgSubSumTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- MODULE 4: ATTENDANCE VIEW (VIEW ONLY) -->
       <section class="portal-module-view" id="mod-org-attendance">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
@@ -213,9 +281,9 @@
     </div>
   </main>
 
-  <script src="assets/js/data-store.js?v=20261207k"></script>
-  <script src="assets/js/portal-ui.js?v=20261207k"></script>
-  <script src="assets/js/organiser-portal.js?v=20261207k"></script>
+  <script src="assets/js/data-store.js?v=20261208i"></script>
+  <script src="assets/js/portal-ui.js?v=20261208a"></script>
+  <script src="assets/js/organiser-portal.js?v=20261208i"></script>
   <script>
     async function organiserLogout() {
       const ok = await IndepUI.confirm({
