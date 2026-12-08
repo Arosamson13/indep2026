@@ -41,8 +41,8 @@ const DEFAULT_REF_EVENTS = [
   { id: 'evt_on_1', name: 'Elocution in Tamil', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '11:00 AM', venue: 'Commerce AV Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 3 minutes.', 'Topic is sent in the official WhatsApp group at 9:30 am the same day.'] },
   { id: 'evt_on_2', name: 'Elocution in English', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '02:00 PM', venue: 'Commerce AV Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: [REF_ONE, 'Duration: 3 minutes.', 'Topic is sent in the official WhatsApp group at 12:30 pm the same day.'] },
   { id: 'evt_on_3', name: 'Classical Dance', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '10:00 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'MP3', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-10T23:59', regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['Only one dancer per team.', 'Duration: 4 minutes.', 'No film song.', 'Upload music on the portal by 10-12-2026, 11.59 pm.'] },
-  { id: 'evt_on_4', name: 'Folk Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '11:30 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'TEXT, MP3', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-07T16:00', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-09T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Team of 6 to 8 students.', 'No accompanists or professionals.', '4 minutes per team.', 'Dance/song registration by 07-12-2026, 4.00 pm; upload MP3 by 09-12-2026, 11.59 pm.'] },
-  { id: 'evt_on_5', name: 'Western Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:00 PM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'TEXT, MP3', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-07T23:59', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-09T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Team of 6 to 8 students.', '4 minutes per team.', 'Song registration by 07-12-2026, 11.59 pm; upload music by 09-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_4', name: 'Folk Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '11:30 AM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'TEXT, MP3', textSubmissionLabel: 'Song, Album or music', textSubmissionHint: 'Example: music name, Album — For multiple songs, separate with comma (,)', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-07T16:00', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-09T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Team of 6 to 8 students.', 'No accompanists or professionals.', '4 minutes per team.', 'Dance/song registration by 07-12-2026, 4.00 pm; upload MP3 by 09-12-2026, 11.59 pm.'] },
+  { id: 'evt_on_5', name: 'Western Dance', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:00 PM', venue: 'Toulouse Arena', duration: '4 min', minParticipants: 6, maxParticipants: 8, docFormatRequired: 'TEXT, MP3', textSubmissionLabel: 'Song, Album or music', textSubmissionHint: 'Example: music name, Album — For multiple songs, separate with comma (,)', submissionEnabled: true, submissionDeadlinesByFormat: { text: { enabled: true, at: '2026-12-07T23:59', submissionEnabled: true }, mp3: { enabled: true, at: '2026-12-09T23:59', submissionEnabled: true } }, regDeadlineEnabled: true, regDeadlineAt: '2026-12-13T17:00', status: 'active', rules: ['Team of 6 to 8 students.', '4 minutes per team.', 'Song registration by 07-12-2026, 11.59 pm; upload music by 09-12-2026, 11.59 pm.'] },
   { id: 'evt_on_6', name: 'Adz Up', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '10:30 AM', venue: 'Lawley Hall', duration: '3 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-10T23:59', regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['Team of 4 to 6 participants.', 'Duration: 3 minutes.', 'Upload the script by 10-12-2026, 11.59 pm.'] },
   { id: 'evt_on_7', name: 'Mimicry', category: 'On-stage', participationType: 'Individual', date: '2026-12-18', time: '01:00 PM', venue: 'Lawley Hall', duration: '3 min', minParticipants: 1, maxParticipants: 1, docFormatRequired: 'None', status: 'active', rules: ['Only one participant.', 'Duration: 3 minutes.', 'Criticising others leads to disqualification.'] },
   { id: 'evt_on_8', name: 'Skit', category: 'On-stage', participationType: 'Team', date: '2026-12-18', time: '02:15 PM', venue: 'Lawley Hall', duration: '5 min', minParticipants: 4, maxParticipants: 6, docFormatRequired: 'PDF', submissionEnabled: true, submissionDeadlineEnabled: true, submissionDeadlineAt: '2026-12-10T23:59', regDeadlineEnabled: true, regDeadlineAt: '2026-12-16T17:00', status: 'active', rules: ['Team of 4 to 6 students; one team per department.', 'Duration: 5 minutes.', 'Upload the script by 10.12.2026, 11.59 pm.'] },
@@ -292,9 +292,11 @@ class IndepDataEngine {
       const json = await res.json();
       if (json && json.success && json.data) {
         this._dbConnected = true;
+        if (!this._memoryFallback) this._memoryFallback = {};
         Object.keys(json.data).forEach(k => {
           if (STORAGE_KEYS[k] && k !== 'CURRENT_USER') {
-            localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(json.data[k]));
+            this._memoryFallback[STORAGE_KEYS[k]] = json.data[k];
+            try { localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(json.data[k])); } catch (e) {}
           }
         });
         return true;
@@ -316,10 +318,20 @@ class IndepDataEngine {
         ev.docFormatRequired = 'TEXT, PDF, MP3';
         evUpdated = true;
       }
-      if ((ev.id === 'evt_on_4' || ev.id === 'evt_on_5' || nm === 'folk dance' || nm === 'western dance') &&
-          !/\btext\b/i.test(String(ev.docFormatRequired || ''))) {
-        ev.docFormatRequired = 'TEXT, MP3';
-        evUpdated = true;
+      if ((ev.id === 'evt_on_4' || ev.id === 'evt_on_5' || nm === 'folk dance' || nm === 'western dance')) {
+        if (!/\btext\b/i.test(String(ev.docFormatRequired || ''))) {
+          ev.docFormatRequired = 'TEXT, MP3';
+          evUpdated = true;
+        }
+        const danceTextDone = localStorage.getItem('indep2026_dance_text_v1');
+        if (!danceTextDone || !ev.textSubmissionLabel) {
+          ev.textSubmissionLabel = 'Song, Album or music';
+          evUpdated = true;
+        }
+        if (!danceTextDone || !ev.textSubmissionHint) {
+          ev.textSubmissionHint = 'Example: music name, Album — For multiple songs, separate with comma (,)';
+          evUpdated = true;
+        }
       }
       const ref = refById.get(ev.id) || DEFAULT_REF_EVENTS.find(r => r.name.trim().toLowerCase() === nm);
       if (ref) {
@@ -356,6 +368,9 @@ class IndepDataEngine {
         evUpdated = true;
       }
     });
+    if (!localStorage.getItem('indep2026_dance_text_v1')) {
+      localStorage.setItem('indep2026_dance_text_v1', 'true');
+    }
     return evUpdated;
   }
 
@@ -378,9 +393,32 @@ class IndepDataEngine {
           if (Array.isArray(json.data.EVENTS) && this.applyScheduleDefaultsToEvents(json.data.EVENTS)) {
             this.pushKeyToServer('EVENTS', json.data.EVENTS);
           }
+
+          // Rescue any local-only SUBMISSIONS not yet on server (non-destructive merge)
+          try {
+            const localSubs = this.get('SUBMISSIONS');
+            const serverSubs = Array.isArray(json.data.SUBMISSIONS) ? json.data.SUBMISSIONS : [];
+            if (Array.isArray(localSubs) && localSubs.length > 0) {
+              const serverIds = new Set(serverSubs.map(s => s && s.id).filter(Boolean));
+              const unsyncedSubs = localSubs.filter(s => s && s.id && !serverIds.has(s.id));
+              if (unsyncedSubs.length > 0) {
+                json.data.SUBMISSIONS = [...serverSubs, ...unsyncedSubs];
+                unsyncedSubs.forEach(s => {
+                  fetch('api/sync.php?action=upsert_item', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: 'SUBMISSIONS', item: s })
+                  }).catch(() => {});
+                });
+              }
+            }
+          } catch (e) {}
+
+          if (!this._memoryFallback) this._memoryFallback = {};
           Object.keys(json.data).forEach(k => {
             if (STORAGE_KEYS[k] && k !== 'CURRENT_USER') {
-              localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(json.data[k]));
+              this._memoryFallback[STORAGE_KEYS[k]] = json.data[k];
+              try { localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(json.data[k])); } catch (e) {}
             }
           });
           window.dispatchEvent(new CustomEvent('indep:db-synced', { detail: json.data }));
@@ -404,22 +442,79 @@ class IndepDataEngine {
     fetch('api/sync.php?action=reset_all', { method: 'POST' }).catch(() => {});
   }
 
+  static _applyLocalCache(key, value) {
+    const storageKey = STORAGE_KEYS[key] || key;
+    if (!this._memoryFallback) this._memoryFallback = {};
+    this._memoryFallback[storageKey] = value;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(value));
+    } catch (e) {}
+  }
+
+  static async upsertItem(key, item) {
+    const cur = Array.isArray(this.get(key)) ? [...this.get(key)] : [];
+    const idx = cur.findIndex(x => x && x.id === item.id);
+    if (idx >= 0) cur[idx] = item;
+    else cur.push(item);
+    this._applyLocalCache(key, cur);
+
+    try {
+      const res = await fetch('api/sync.php?action=upsert_item', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, item })
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const json = await res.json();
+        if (json && json.success && Array.isArray(json.data)) {
+          this._dbConnected = true;
+          this._applyLocalCache(key, json.data);
+          return { ok: true, data: json.data };
+        }
+      }
+    } catch (e) {}
+    return { ok: false, data: cur };
+  }
+
+  static async appendActivity(item) {
+    const cur = Array.isArray(this.get('ACTIVITIES')) ? [...this.get('ACTIVITIES')] : [];
+    const next = [item, ...cur.filter(x => x && x.id !== item.id)].slice(0, 300);
+    this._applyLocalCache('ACTIVITIES', next);
+
+    try {
+      const res = await fetch('api/sync.php?action=append_activity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item })
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const json = await res.json();
+        if (json && json.success && Array.isArray(json.data)) {
+          this._dbConnected = true;
+          this._applyLocalCache('ACTIVITIES', json.data);
+          return { ok: true, data: json.data };
+        }
+      }
+    } catch (e) {}
+    return { ok: false, data: next };
+  }
+
   static logActivity(text, type = 'general', actor = null, role = null) {
-    const activities = this.get('ACTIVITIES');
     const user = this.getCurrentUser();
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' • ' + now.toLocaleDateString();
-    activities.unshift({
-      id: 'act_' + Date.now(),
+    const entry = {
+      id: 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       text,
       time: timeStr,
       timestamp: now.toISOString(),
       type,
       actor: actor || (user ? (user.name || user.departmentName || user.username) : 'System'),
       role: role || (user ? user.role : 'system')
-    });
-    if (activities.length > 100) activities.pop();
-    this.set('ACTIVITIES', activities);
+    };
+    this.appendActivity(entry);
   }
 
   static pushNotification(title, message, forRole = 'all') {

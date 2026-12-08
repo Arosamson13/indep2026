@@ -192,15 +192,40 @@ function enforceDeptFirstLogin() {
   return true;
 }
 
+function applyDeptRegistrationViewVisibility() {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  const regViewEnabled = settings.deptRegistrationViewEnabled !== false;
+  const targets = ['mod-dept-registrations', 'mod-dept-reg-individual', 'mod-dept-reg-team'];
+  targets.forEach(t => {
+    const link = document.querySelector(`.sidebar-nav-link[data-target="${t}"]`);
+    const item = link ? link.closest('.sidebar-nav-item') : null;
+    if (item) item.style.display = regViewEnabled ? '' : 'none';
+  });
+  if (!regViewEnabled) {
+    const activeSection = document.querySelector('.portal-module-view.active');
+    if (activeSection && targets.includes(activeSection.id)) {
+      const dashLink = document.querySelector('.sidebar-nav-link[data-target="mod-dept-dashboard"]');
+      if (dashLink) dashLink.click();
+    }
+  }
+  return regViewEnabled;
+}
+
 function initDeptData() {
   const user = IndepDataEngine.getCurrentUser();
   const deptNameEl = document.getElementById('deptBannerName');
   const deptWelcomeEl = document.getElementById('deptWelcomeSubtitle');
   if (deptNameEl) deptNameEl.innerText = user.departmentName || 'Department of Computer Science';
   if (deptWelcomeEl) deptWelcomeEl.innerText = `Welcome back, ${user.departmentName || 'Department of Computer Science'}!`;
+  applyDeptRegistrationViewVisibility();
 }
 
 function renderDeptModule(moduleId) {
+  applyDeptRegistrationViewVisibility();
+  if (['mod-dept-dashboard', 'mod-dept-submissions', 'mod-dept-registrations'].includes(moduleId) && !window._indepSyncingFromTab) {
+    window._indepSyncingFromTab = true;
+    IndepDataEngine.syncFromServer().finally(() => { window._indepSyncingFromTab = false; });
+  }
   switch (moduleId) {
     case 'mod-dept-dashboard': renderDeptDashboard(); break;
     case 'mod-dept-events': renderDeptEvents(); break;
@@ -569,7 +594,7 @@ window.submitIndividualRegistration = function(e) {
   };
 
   regs.push(newReg);
-  IndepDataEngine.set('REGISTRATIONS', regs);
+  IndepDataEngine.upsertItem('REGISTRATIONS', newReg);
   IndepDataEngine.logActivity(`${user.departmentName} registered ${studentName} (${rollNumber}) for ${ev.name}`, 'registration', user.departmentName, 'department');
   IndepDataEngine.pushNotification('Registration Saved', `Registered ${studentName} (${rollNumber}) for ${ev.name}.`, user.departmentId);
 
@@ -787,7 +812,7 @@ window.submitTeamRegistration = function(e) {
   };
 
   regs.push(newReg);
-  IndepDataEngine.set('REGISTRATIONS', regs);
+  IndepDataEngine.upsertItem('REGISTRATIONS', newReg);
   IndepDataEngine.logActivity(`${user.departmentName} registered team "${teamName}" (${teamMemberList.length} members) for ${ev.name}`, 'registration', user.departmentName, 'department');
   IndepDataEngine.pushNotification('Team Registered', `Team "${teamName}" registered for ${ev.name}.`, user.departmentId);
 
@@ -801,12 +826,17 @@ window.submitTeamRegistration = function(e) {
 // 5. MY REGISTRATIONS MODULE
 // -----------------------------------------------------------------------------
 function renderMyRegistrations() {
+  const tbody = document.getElementById('myRegsTableBody');
+  if (!tbody) return;
+  const sysSettings = IndepDataEngine.get('SETTINGS') || {};
+  if (sysSettings.deptRegistrationViewEnabled === false) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #991B1B; background: #FEF2F2; padding: 28px; font-weight: 700;">Department Registration view is currently disabled by Admin.</td></tr>`;
+    return;
+  }
   const user = IndepDataEngine.getCurrentUser();
   const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const events = IndepDataEngine.get('EVENTS') || [];
   const myRegs = regs.filter(r => r.departmentId === user.departmentId || r.departmentName === user.departmentName);
-  const tbody = document.getElementById('myRegsTableBody');
-  if (!tbody) return;
 
   if (myRegs.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #8E9BAE; padding: 24px;">No registrations submitted yet. Click "Events" to register.</td></tr>`;
@@ -1408,7 +1438,7 @@ window.openUploadModal = function(regId, eventName, formatReq, slotFormat = '', 
   const textGroup = document.getElementById('uploadMaterialTextGroup');
   const fileInput = document.getElementById('uploadMaterialFile');
   const urlInput = document.getElementById('uploadMaterialUrl');
-  const textInput = document.getElementById('uploadMaterialText');
+  const textContainer = document.getElementById('uploadMaterialTextFieldsContainer');
   const submitBtn = document.getElementById('uploadModalSubmitBtn');
 
   if (fileInput) {
@@ -1420,13 +1450,29 @@ window.openUploadModal = function(regId, eventName, formatReq, slotFormat = '', 
     urlInput.value = '';
     urlInput.required = isUrlReq;
   }
-  if (textInput) {
-    textInput.value = '';
-    textInput.required = isTextReq;
-  }
   if (fileGroup) fileGroup.style.display = (isUrlReq || isTextReq) ? 'none' : 'block';
   if (urlGroup) urlGroup.style.display = isUrlReq ? 'block' : 'none';
   if (textGroup) textGroup.style.display = isTextReq ? 'block' : 'none';
+  if (textContainer) {
+    textContainer.innerHTML = '';
+    if (isTextReq) {
+      const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const textFields = (ev && Array.isArray(ev.textSubmissionFields) && ev.textSubmissionFields.length > 0)
+        ? ev.textSubmissionFields
+        : [{
+            id: 'tf_1',
+            label: (ev && ev.textSubmissionLabel) ? ev.textSubmissionLabel : 'Song / Tune Registration Details',
+            hint: (ev && ev.textSubmissionHint) ? ev.textSubmissionHint : 'Enter the song title, artist/composer, movie/album, or tune details for registration.'
+          }];
+      textContainer.innerHTML = textFields.map(f => `
+        <div class="form-group-block" style="margin-bottom:12px;">
+          <label class="form-label-bold">${escHtml(f.label || 'Text Submission')} <span style="color:red">*</span></label>
+          <textarea class="form-input-text dept-upload-text-field" data-field-label="${escHtml(f.label || 'Text Submission')}" rows="${textFields.length > 1 ? 2 : 4}" required></textarea>
+          ${f.hint ? `<small style="color:#8E9BAE;display:block;margin-top:4px;">${escHtml(f.hint)}</small>` : ''}
+        </div>
+      `).join('');
+    }
+  }
   if (submitBtn) submitBtn.innerText = isTextReq ? 'Submit Song / Tune' : (isUrlReq ? 'Submit URL' : 'Upload File');
 
   document.getElementById('uploadModalEventTitle').innerText = eventName;
@@ -1465,7 +1511,6 @@ window.submitMaterialFile = async function(e) {
   const isUrlReq = !isTextReq && /\burl\b/i.test(effectiveFormatStr);
   const fileInput = document.getElementById('uploadMaterialFile');
   const urlInput = document.getElementById('uploadMaterialUrl');
-  const textInput = document.getElementById('uploadMaterialText');
   const remarks = document.getElementById('uploadMaterialRemarks').value.trim();
 
   let fileName = '';
@@ -1476,12 +1521,24 @@ window.submitMaterialFile = async function(e) {
   let submittedText = '';
 
   if (isTextReq) {
-    const rawText = (textInput?.value || '').trim();
-    if (!rawText) {
-      return IndepUI.toast('Please enter the song / tune registration details.', 'error', 'Required');
+    const textEls = Array.from(document.querySelectorAll('#uploadMaterialTextFieldsContainer .dept-upload-text-field'));
+    const entries = [];
+    for (const el of textEls) {
+      const val = (el.value || '').trim();
+      const lbl = (el.dataset.fieldLabel || 'Text Entry').trim();
+      if (!val) {
+        el.focus();
+        return IndepUI.toast(`Please fill in "${lbl}".`, 'error', 'Required');
+      }
+      entries.push({ label: lbl, value: val });
     }
-    submittedText = rawText;
-    fileName = rawText.split('\n')[0].trim().slice(0, 65) || 'Song / Tune Registration';
+    if (entries.length === 0) {
+      return IndepUI.toast('Please enter the required registration details.', 'error', 'Required');
+    }
+    submittedText = entries.length === 1
+      ? entries[0].value
+      : entries.map(entry => `${entry.label}: ${entry.value}`).join('\n');
+    fileName = entries[0].value.split('\n')[0].trim().slice(0, 65) || 'Song / Tune Registration';
     ext = 'text';
     fileType = 'text/plain';
     fileSize = 'Text Entry';
@@ -1549,7 +1606,9 @@ window.submitMaterialFile = async function(e) {
   const regObj = regs.find(r => r.id === regId);
   const subs = IndepDataEngine.get('SUBMISSIONS');
   const existingSub = subs.find(s => {
-    if (s.registrationId !== regId) return false;
+    const sameRegOrEvDept = s.registrationId === regId ||
+      (regObj && s.eventId === regObj.eventId && (s.departmentId === user.departmentId || s.departmentName === user.departmentName));
+    if (!sameRegOrEvDept) return false;
     if (!slotFormat) return true;
     const sf = String(s.slotFormat || s.format || '').toUpperCase();
     const fExt = (s.fileName || '').split('.').pop().toUpperCase();
@@ -1559,6 +1618,7 @@ window.submitMaterialFile = async function(e) {
   const nextVer = 'v' + nextVerNum;
   const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 16);
 
+  let savedSub;
   if (existingSub) {
     if (!existingSub.versions) {
       existingSub.versions = [{ version: 1, fileName: existingSub.fileName, submittedAt: existingSub.submittedAt || existingSub.date, remarks: existingSub.remarks, fileUrl: existingSub.fileUrl || '' }];
@@ -1575,9 +1635,10 @@ window.submitMaterialFile = async function(e) {
     existingSub.version = nextVer;
     existingSub.status = 'Pending';
     existingSub.remarks = remarks || 'Resubmitted by Department';
+    savedSub = existingSub;
   } else {
     const fileTypeMap = { text: 'text/plain', url: 'text/url', mp3: 'audio/mp3', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/docx' };
-    subs.push({
+    savedSub = {
       id: 'SUB-' + Math.floor(1000 + Math.random() * 9000),
       registrationId: regId,
       eventId: regObj ? regObj.eventId : (modalEvId || ''),
@@ -1600,10 +1661,11 @@ window.submitMaterialFile = async function(e) {
       version: nextVer,
       remarks: remarks || 'Uploaded by Department',
       versions: [{ version: 1, fileName, submittedAt: nowStr, remarks: remarks || 'Initial upload', fileUrl }]
-    });
+    };
+    subs.push(savedSub);
   }
 
-  IndepDataEngine.set('SUBMISSIONS', subs);
+  await IndepDataEngine.upsertItem('SUBMISSIONS', savedSub);
   IndepDataEngine.logActivity(`${user.departmentName} submitted "${fileName}" (${nextVer}) for ${eventTitle}`, 'submission', user.departmentName, 'department');
   IndepDataEngine.addNotification(`Material submission recorded for ${eventTitle} (${nextVer}).`, 'info');
 
@@ -1727,7 +1789,17 @@ function renderDeptNotifications() {
 
 window.addEventListener('indep:db-synced', () => {
   if (enforceDeptFirstLogin()) return;
+  if (document.querySelector('.portal-modal-backdrop.active')) return;
   const activeMod = document.querySelector('.portal-module-view.active');
-  if (activeMod) renderDeptModule(activeMod.id);
+  if (activeMod && !['mod-dept-reg-individual', 'mod-dept-reg-team', 'mod-dept-profile'].includes(activeMod.id)) {
+    window._indepSyncingFromTab = true;
+    try { renderDeptModule(activeMod.id); } finally { window._indepSyncingFromTab = false; }
+  }
   renderDeptNotifications();
 });
+
+setInterval(() => {
+  if (!document.hidden && !document.querySelector('.portal-modal-backdrop.active')) {
+    IndepDataEngine.syncFromServer();
+  }
+}, 20000);

@@ -177,19 +177,19 @@ function syncRelationalTable(PDO $pdo, string $key, mixed $value): void {
             $stmt = $pdo->prepare('INSERT INTO submissions (id, registration_id, event_id, event_name, department_id, department_name, file_name, file_type, file_size, file_category, status, version, submitted_at, remarks, versions_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             foreach ($value as $s) {
                 $stmt->execute([
-                    (string)($s['id'] ?? ''),
-                    $s['registrationId'] ?? null,
-                    $s['eventId'] ?? null,
-                    (string)($s['eventName'] ?? $s['event'] ?? ''),
-                    $s['departmentId'] ?? null,
-                    (string)($s['departmentName'] ?? $s['department'] ?? ''),
-                    (string)($s['fileName'] ?? ''),
-                    $s['fileType'] ?? null,
-                    $s['fileSize'] ?? null,
-                    $s['fileCategory'] ?? $s['format'] ?? null,
-                    (string)($s['status'] ?? 'Pending'),
-                    (string)($s['version'] ?? (isset($s['versions']) ? 'v' . count($s['versions']) : 'v1')),
-                    (string)($s['submittedAt'] ?? $s['date'] ?? ''),
+                    mb_substr((string)($s['id'] ?? ''), 0, 100),
+                    isset($s['registrationId']) ? mb_substr((string)$s['registrationId'], 0, 100) : null,
+                    isset($s['eventId']) ? mb_substr((string)$s['eventId'], 0, 100) : null,
+                    mb_substr((string)($s['eventName'] ?? $s['event'] ?? ''), 0, 255),
+                    isset($s['departmentId']) ? mb_substr((string)$s['departmentId'], 0, 100) : null,
+                    mb_substr((string)($s['departmentName'] ?? $s['department'] ?? ''), 0, 255),
+                    mb_substr((string)($s['fileName'] ?? ''), 0, 255),
+                    isset($s['fileType']) ? mb_substr((string)$s['fileType'], 0, 100) : null,
+                    isset($s['fileSize']) ? mb_substr((string)$s['fileSize'], 0, 40) : null,
+                    isset($s['fileCategory']) ? mb_substr((string)$s['fileCategory'], 0, 100) : (isset($s['format']) ? mb_substr((string)$s['format'], 0, 100) : null),
+                    mb_substr((string)($s['status'] ?? 'Pending'), 0, 40),
+                    mb_substr((string)($s['version'] ?? (isset($s['versions']) ? 'v' . count($s['versions']) : 'v1')), 0, 20),
+                    mb_substr((string)($s['submittedAt'] ?? $s['date'] ?? ''), 0, 60),
                     $s['remarks'] ?? null,
                     json_encode($s['versions'] ?? [], JSON_UNESCAPED_UNICODE),
                 ]);
@@ -290,13 +290,13 @@ function syncRelationalTable(PDO $pdo, string $key, mixed $value): void {
             $stmt = $pdo->prepare('INSERT INTO activities (id, actor, role, category, action_text, display_time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
             foreach ($value as $act) {
                 $stmt->execute([
-                    (string)($act['id'] ?? ''),
-                    $act['actor'] ?? null,
-                    $act['role'] ?? null,
-                    $act['type'] ?? null,
+                    mb_substr((string)($act['id'] ?? ''), 0, 100),
+                    isset($act['actor']) ? mb_substr((string)$act['actor'], 0, 150) : null,
+                    isset($act['role']) ? mb_substr((string)$act['role'], 0, 40) : null,
+                    isset($act['type']) ? mb_substr((string)$act['type'], 0, 40) : null,
                     (string)($act['text'] ?? ''),
-                    $act['time'] ?? null,
-                    $act['timestamp'] ?? null,
+                    isset($act['time']) ? mb_substr((string)$act['time'], 0, 80) : null,
+                    isset($act['timestamp']) ? mb_substr((string)$act['timestamp'], 0, 60) : null,
                 ]);
             }
             break;
@@ -330,34 +330,16 @@ function syncRelationalTable(PDO $pdo, string $key, mixed $value): void {
 }
 
 function reconcileWithRelational(PDO $pdo, string $key, array $decoded): array {
-    $tableMap = [
-        'DEPARTMENTS' => 'departments',
-        'EVENTS' => 'events',
-        'REGISTRATIONS' => 'registrations',
-        'SUBMISSIONS' => 'submissions',
-        'ANNOUNCEMENTS' => 'announcements',
-        'GALLERY' => 'gallery_albums',
-        'STAFF_USERS' => 'staff_users',
-        'ATTENDANCE' => 'attendance',
-        'ACTIVITIES' => 'activities',
-        'NOTIFICATIONS' => 'notifications'
-    ];
-    if (!isset($tableMap[$key]) || !array_is_list($decoded)) {
+    if (!array_is_list($decoded)) {
         return $decoded;
     }
-    $tbl = $tableMap[$key];
-    $tblIds = $pdo->query("SELECT id FROM `$tbl`")->fetchAll(PDO::FETCH_COLUMN);
-    $idSet = array_flip(array_map('strval', $tblIds));
 
-    // Filter out any items deleted directly from the relational MySQL table
-    $filtered = array_values(array_filter($decoded, static function ($item) use ($idSet) {
-        $id = (string)($item['id'] ?? '');
-        return $id !== '' && isset($idSet[$id]);
-    }));
+    $filtered = $decoded;
+    $changed = false;
 
-    $changed = (count($filtered) !== count($decoded));
-
-    // Also sync direct relational MySQL edits (e.g. password/status changed in phpMyAdmin) back into DEPARTMENTS
+    // Sync direct relational MySQL edits (e.g. password/status changed in phpMyAdmin) back into DEPARTMENTS
+    // Note: Never delete rows from indep_collections just because a relational sync row was missing,
+    // so concurrent or large submissions/activities are never lost.
     if ($key === 'DEPARTMENTS') {
         $relRows = $pdo->query("SELECT id, password, status, first_login FROM departments")->fetchAll(PDO::FETCH_ASSOC);
         $relById = [];
@@ -401,11 +383,208 @@ try {
 
     if ($action === 'health') {
         ensureReferenceSeeded($pdo);
+        $counts = [];
+        $cntStmt = $pdo->query('SELECT collection_key, payload FROM indep_collections');
+        foreach ($cntStmt->fetchAll() as $r) {
+            $dec = json_decode((string)$r['payload'], true);
+            $counts[$r['collection_key']] = is_array($dec) ? (array_is_list($dec) ? count($dec) : count(array_keys($dec))) : 0;
+        }
         echo json_encode([
             'success' => true,
             'connected' => true,
             'database' => DB_NAME,
-            'tables_ready' => true
+            'tables_ready' => true,
+            'counts' => $counts
+        ]);
+        exit;
+    }
+
+    if ($action === 'recover_data' && ($_SERVER['REQUEST_METHOD'] === 'POST' || $_SERVER['REQUEST_METHOD'] === 'GET')) {
+        ensureReferenceSeeded($pdo);
+        $sel = $pdo->prepare('SELECT payload FROM indep_collections WHERE collection_key = :k LIMIT 1');
+        $saveCol = $pdo->prepare('INSERT INTO indep_collections (collection_key, payload) VALUES (:k, :p) ON DUPLICATE KEY UPDATE payload = VALUES(payload)');
+
+        // Load current collections
+        $loadCol = static function (string $k) use ($sel): array {
+            $sel->execute([':k' => $k]);
+            $raw = $sel->fetchColumn();
+            $dec = $raw ? json_decode((string)$raw, true) : [];
+            return is_array($dec) ? $dec : [];
+        };
+
+        $curSubs = $loadCol('SUBMISSIONS');
+        $curActs = $loadCol('ACTIVITIES');
+        $subById = [];
+        foreach ($curSubs as $s) {
+            $id = (string)($s['id'] ?? '');
+            if ($id !== '') $subById[$id] = $s;
+        }
+        $actById = [];
+        foreach ($curActs as $a) {
+            $id = (string)($a['id'] ?? '');
+            if ($id !== '') $actById[$id] = $a;
+        }
+
+        $initialSubCount = count($subById);
+        $initialActCount = count($actById);
+
+        // 1. Recover from daily auto_backup_*.json files (oldest to newest)
+        $backupDir = getBackupDir();
+        $backupFiles = glob($backupDir . DIRECTORY_SEPARATOR . 'auto_backup_*.json') ?: [];
+        sort($backupFiles);
+        foreach ($backupFiles as $bf) {
+            $rawBk = @file_get_contents($bf);
+            if (!$rawBk) continue;
+            $bk = json_decode($rawBk, true);
+            $cols = $bk['collections'] ?? [];
+            if (is_array($cols['SUBMISSIONS'] ?? null)) {
+                foreach ($cols['SUBMISSIONS'] as $bs) {
+                    $id = (string)($bs['id'] ?? '');
+                    if ($id !== '' && !isset($subById[$id])) {
+                        $subById[$id] = $bs;
+                    }
+                }
+            }
+            if (is_array($cols['ACTIVITIES'] ?? null)) {
+                foreach ($cols['ACTIVITIES'] as $ba) {
+                    $id = (string)($ba['id'] ?? '');
+                    if ($id !== '' && !isset($actById[$id])) {
+                        $actById[$id] = $ba;
+                    }
+                }
+            }
+        }
+
+        // 2. Recover any rows present in relational `submissions` table but missing from indep_collections
+        $relSubs = $pdo->query('SELECT * FROM submissions')->fetchAll();
+        foreach ($relSubs as $rs) {
+            $id = (string)($rs['id'] ?? '');
+            if ($id !== '' && !isset($subById[$id])) {
+                $vers = json_decode((string)($rs['versions_json'] ?? '[]'), true);
+                if (!is_array($vers)) $vers = [];
+                $firstUrl = '';
+                if (!empty($vers)) {
+                    $lastV = end($vers);
+                    $firstUrl = (string)($lastV['fileUrl'] ?? '');
+                }
+                $subById[$id] = [
+                    'id' => $id,
+                    'registrationId' => $rs['registration_id'] ?? '',
+                    'eventId' => $rs['event_id'] ?? '',
+                    'eventName' => $rs['event_name'] ?? '',
+                    'event' => $rs['event_name'] ?? '',
+                    'departmentId' => $rs['department_id'] ?? '',
+                    'departmentName' => $rs['department_name'] ?? '',
+                    'department' => $rs['department_name'] ?? '',
+                    'fileName' => $rs['file_name'] ?? 'Recovered Submission',
+                    'fileUrl' => $firstUrl,
+                    'fileType' => $rs['file_type'] ?? '',
+                    'fileSize' => $rs['file_size'] ?? '',
+                    'fileCategory' => $rs['file_category'] ?? '',
+                    'status' => $rs['status'] ?? 'Pending',
+                    'version' => $rs['version'] ?? 'v1',
+                    'submittedAt' => $rs['submitted_at'] ?? '',
+                    'date' => $rs['submitted_at'] ?? '',
+                    'remarks' => $rs['remarks'] ?? 'Recovered from relational table',
+                    'versions' => $vers
+                ];
+            }
+        }
+
+        // 3. Recover any rows present in relational `activities` table
+        $relActs = $pdo->query('SELECT * FROM activities')->fetchAll();
+        foreach ($relActs as $ra) {
+            $id = (string)($ra['id'] ?? '');
+            if ($id !== '' && !isset($actById[$id])) {
+                $actById[$id] = [
+                    'id' => $id,
+                    'actor' => $ra['actor'] ?? 'System',
+                    'role' => $ra['role'] ?? 'system',
+                    'type' => $ra['category'] ?? 'general',
+                    'text' => $ra['action_text'] ?? '',
+                    'time' => $ra['display_time'] ?? '',
+                    'timestamp' => $ra['created_at'] ?? ''
+                ];
+            }
+        }
+
+        // 4. Scan uploads/submissions/ on disk for any unreferenced uploaded files
+        $knownUrls = [];
+        foreach ($subById as $s) {
+            if (!empty($s['fileUrl'])) $knownUrls[(string)$s['fileUrl']] = true;
+            if (is_array($s['versions'] ?? null)) {
+                foreach ($s['versions'] as $v) {
+                    if (!empty($v['fileUrl'])) $knownUrls[(string)$v['fileUrl']] = true;
+                }
+            }
+        }
+        $uploadSubDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'submissions';
+        $orphanFilesRecovered = 0;
+        if (is_dir($uploadSubDir)) {
+            $diskFiles = glob($uploadSubDir . DIRECTORY_SEPARATOR . '*') ?: [];
+            foreach ($diskFiles as $df) {
+                if (!is_file($df)) continue;
+                $bn = basename($df);
+                if ($bn === '.htaccess' || $bn === 'index.html') continue;
+                $relUrl = 'uploads/submissions/' . $bn;
+                if (!isset($knownUrls[$relUrl])) {
+                    $ext = strtolower(pathinfo($bn, PATHINFO_EXTENSION));
+                    $mtime = date('Y-m-d H:i', (int)@filemtime($df));
+                    $sizeMb = round(((int)@filesize($df)) / (1024 * 1024), 2) . ' MB';
+                    $recId = 'SUB-REC-' . substr(md5($bn), 0, 6);
+                    if (!isset($subById[$recId])) {
+                        $subById[$recId] = [
+                            'id' => $recId,
+                            'registrationId' => '',
+                            'eventId' => '',
+                            'eventName' => 'Recovered Upload (Verify Event)',
+                            'event' => 'Recovered Upload (Verify Event)',
+                            'departmentId' => '',
+                            'departmentName' => 'Uploaded File on Server',
+                            'department' => 'Uploaded File on Server',
+                            'fileName' => $bn,
+                            'fileUrl' => $relUrl,
+                            'fileType' => '',
+                            'fileCategory' => strtoupper($ext) . ' File',
+                            'format' => strtoupper($ext),
+                            'fileSize' => $sizeMb,
+                            'submittedAt' => $mtime,
+                            'date' => $mtime,
+                            'status' => 'Pending',
+                            'version' => 'v1',
+                            'remarks' => 'Recovered unlinked upload file from server disk',
+                            'versions' => [['version' => 1, 'fileName' => $bn, 'submittedAt' => $mtime, 'remarks' => 'Recovered from disk', 'fileUrl' => $relUrl]]
+                        ];
+                        $orphanFilesRecovered++;
+                    }
+                }
+            }
+        }
+
+        $finalSubs = array_values($subById);
+        $finalActs = array_values($actById);
+        usort($finalActs, static fn($a, $b) => strcmp((string)($b['timestamp'] ?? ''), (string)($a['timestamp'] ?? '')));
+        $finalActs = array_slice($finalActs, 0, 300);
+
+        $saveCol->execute([':k' => 'SUBMISSIONS', ':p' => json_encode($finalSubs, JSON_UNESCAPED_UNICODE)]);
+        $saveCol->execute([':k' => 'ACTIVITIES', ':p' => json_encode($finalActs, JSON_UNESCAPED_UNICODE)]);
+        try {
+            $pdo->beginTransaction();
+            syncRelationalTable($pdo, 'SUBMISSIONS', $finalSubs);
+            syncRelationalTable($pdo, 'ACTIVITIES', $finalActs);
+            if ($pdo->inTransaction()) $pdo->commit();
+        } catch (Throwable $relErr) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+        }
+
+        echo json_encode([
+            'success' => true,
+            'recovered_submissions' => count($finalSubs) - $initialSubCount,
+            'recovered_activities' => count($finalActs) - $initialActCount,
+            'orphan_files_recovered' => $orphanFilesRecovered,
+            'total_submissions' => count($finalSubs),
+            'total_activities' => count($finalActs),
+            'backups_scanned' => count($backupFiles)
         ]);
         exit;
     }
@@ -450,6 +629,85 @@ try {
         exit;
     }
 
+function mergeCollectionItems(PDO $pdo, string $key, mixed $incoming): mixed {
+    if (!is_array($incoming) || !in_array($key, ['SUBMISSIONS', 'ACTIVITIES', 'ATTENDANCE', 'JUDGE_SCORES', 'NOTIFICATIONS'], true)) {
+        return $incoming;
+    }
+    $sel = $pdo->prepare('SELECT payload FROM indep_collections WHERE collection_key = :k LIMIT 1');
+    $sel->execute([':k' => $key]);
+    $raw = $sel->fetchColumn();
+    $existing = $raw ? (json_decode((string)$raw, true) ?: []) : [];
+    if (!is_array($existing)) {
+        $existing = [];
+    }
+
+    if (in_array($key, ['SUBMISSIONS', 'ATTENDANCE', 'JUDGE_SCORES'], true)) {
+        $byId = [];
+        $order = [];
+        foreach ($existing as $item) {
+            $id = (string)($item['id'] ?? '');
+            if ($id === '') continue;
+            $byId[$id] = $item;
+            $order[] = $id;
+        }
+        foreach ($incoming as $item) {
+            $id = (string)($item['id'] ?? '');
+            if ($id === '') continue;
+            if (!isset($byId[$id])) {
+                $byId[$id] = $item;
+                $order[] = $id;
+            } else {
+                if ($key === 'SUBMISSIONS') {
+                    $prev = $byId[$id];
+                    $prevVers = is_array($prev['versions'] ?? null) ? count($prev['versions']) : 1;
+                    $newVers = is_array($item['versions'] ?? null) ? count($item['versions']) : 1;
+                    $prevAt = (string)($prev['submittedAt'] ?? $prev['date'] ?? '');
+                    $newAt = (string)($item['submittedAt'] ?? $item['date'] ?? '');
+                    if ($newVers >= $prevVers || strcmp($newAt, $prevAt) >= 0 || ($item['status'] ?? '') !== ($prev['status'] ?? '')) {
+                        $byId[$id] = $item;
+                    }
+                } else {
+                    $byId[$id] = $item;
+                }
+            }
+        }
+        $merged = [];
+        foreach ($order as $id) {
+            $merged[] = $byId[$id];
+        }
+        return $merged;
+    }
+
+    if ($key === 'NOTIFICATIONS') {
+        $byId = [];
+        foreach ($existing as $item) {
+            $id = (string)($item['id'] ?? '');
+            if ($id !== '') $byId[$id] = $item;
+        }
+        foreach ($incoming as $item) {
+            $id = (string)($item['id'] ?? '');
+            if ($id !== '') $byId[$id] = $item;
+        }
+        return array_slice(array_values($byId), 0, 100);
+    }
+
+    // ACTIVITIES: merge by id, newest first, keep up to 300
+    $byId = [];
+    foreach ($existing as $item) {
+        $id = (string)($item['id'] ?? '');
+        if ($id !== '') $byId[$id] = $item;
+    }
+    foreach ($incoming as $item) {
+        $id = (string)($item['id'] ?? '');
+        if ($id !== '') $byId[$id] = $item;
+    }
+    $merged = array_values($byId);
+    usort($merged, static function ($a, $b) {
+        return strcmp((string)($b['timestamp'] ?? ''), (string)($a['timestamp'] ?? ''));
+    });
+    return array_slice($merged, 0, 300);
+}
+
     if ($action === 'save_key' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $raw = file_get_contents('php://input');
         $input = json_decode($raw ?: '', true);
@@ -467,7 +725,9 @@ try {
             exit;
         }
 
-        $payload = json_encode($input['value'], JSON_UNESCAPED_UNICODE);
+        $finalValue = mergeCollectionItems($pdo, $key, $input['value']);
+
+        $payload = json_encode($finalValue, JSON_UNESCAPED_UNICODE);
         if ($payload === false) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Failed to encode payload.']);
@@ -484,7 +744,7 @@ try {
         $relWarning = null;
         try {
             $pdo->beginTransaction();
-            syncRelationalTable($pdo, $key, $input['value']);
+            syncRelationalTable($pdo, $key, $finalValue);
             if ($pdo->inTransaction()) {
                 $pdo->commit();
             }
@@ -501,6 +761,100 @@ try {
         }
         ensureDailyAutoBackup($pdo, false);
         echo json_encode($resp);
+        exit;
+    }
+
+    if ($action === 'upsert_item' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $raw = file_get_contents('php://input');
+        $input = json_decode($raw ?: '', true);
+        $key = strtoupper(trim((string)($input['key'] ?? '')));
+        $item = $input['item'] ?? null;
+        if (!in_array($key, $ALLOWED_KEYS, true) || !is_array($item) || empty($item['id'])) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Invalid key or item.']);
+            exit;
+        }
+
+        $sel = $pdo->prepare('SELECT payload FROM indep_collections WHERE collection_key = :k LIMIT 1');
+        $sel->execute([':k' => $key]);
+        $rawList = $sel->fetchColumn();
+        $list = $rawList ? (json_decode((string)$rawList, true) ?: []) : [];
+        if (!is_array($list)) $list = [];
+
+        $itemId = (string)$item['id'];
+        $found = false;
+        foreach ($list as $idx => $existingItem) {
+            if ((string)($existingItem['id'] ?? '') === $itemId) {
+                $list[$idx] = $item;
+                $found = true;
+                break;
+            }
+        }
+        if (!$found) {
+            $list[] = $item;
+        }
+
+        $payload = json_encode($list, JSON_UNESCAPED_UNICODE);
+        $stmt = $pdo->prepare('
+            INSERT INTO indep_collections (collection_key, payload)
+            VALUES (:k, :p)
+            ON DUPLICATE KEY UPDATE payload = VALUES(payload)
+        ');
+        $stmt->execute([':k' => $key, ':p' => $payload]);
+
+        try {
+            $pdo->beginTransaction();
+            syncRelationalTable($pdo, $key, $list);
+            if ($pdo->inTransaction()) $pdo->commit();
+        } catch (Throwable $relErr) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+        }
+
+        ensureDailyAutoBackup($pdo, false);
+        echo json_encode(['success' => true, 'key' => $key, 'data' => $list]);
+        exit;
+    }
+
+    if ($action === 'append_activity' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $raw = file_get_contents('php://input');
+        $input = json_decode($raw ?: '', true);
+        $item = $input['item'] ?? null;
+        if (!is_array($item) || empty($item['id'])) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Invalid activity item.']);
+            exit;
+        }
+
+        $sel = $pdo->prepare('SELECT payload FROM indep_collections WHERE collection_key = :k LIMIT 1');
+        $sel->execute([':k' => 'ACTIVITIES']);
+        $rawList = $sel->fetchColumn();
+        $list = $rawList ? (json_decode((string)$rawList, true) ?: []) : [];
+        if (!is_array($list)) $list = [];
+
+        $itemId = (string)$item['id'];
+        $list = array_values(array_filter($list, static fn($x) => (string)($x['id'] ?? '') !== $itemId));
+        array_unshift($list, $item);
+        if (count($list) > 300) {
+            $list = array_slice($list, 0, 300);
+        }
+
+        $payload = json_encode($list, JSON_UNESCAPED_UNICODE);
+        $stmt = $pdo->prepare('
+            INSERT INTO indep_collections (collection_key, payload)
+            VALUES (:k, :p)
+            ON DUPLICATE KEY UPDATE payload = VALUES(payload)
+        ');
+        $stmt->execute([':k' => 'ACTIVITIES', ':p' => $payload]);
+
+        try {
+            $pdo->beginTransaction();
+            syncRelationalTable($pdo, 'ACTIVITIES', $list);
+            if ($pdo->inTransaction()) $pdo->commit();
+        } catch (Throwable $relErr) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+        }
+
+        echo json_encode(['success' => true, 'key' => 'ACTIVITIES', 'data' => $list]);
         exit;
     }
 

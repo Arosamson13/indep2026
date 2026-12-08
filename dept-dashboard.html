@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/main.css?v=20261207k">
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261207k">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261208a">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261208a">
 </head>
 <body class="portal-layout">
 
@@ -584,10 +584,8 @@
             <input type="url" id="uploadMaterialUrl" class="form-input-text">
             <small style="color: #8E9BAE;">Paste the complete https:// link (e.g. YouTube Private/Unlisted link).</small>
           </div>
-          <div class="form-group-block" id="uploadMaterialTextGroup" style="display: none;">
-            <label class="form-label-bold">Song / Tune Registration Details <span style="color:red">*</span></label>
-            <textarea id="uploadMaterialText" class="form-input-text" rows="4"></textarea>
-            <small style="color: #8E9BAE;">Enter the song title, artist/composer, movie/album, or tune details for registration.</small>
+          <div id="uploadMaterialTextGroup" style="display: none;">
+            <div id="uploadMaterialTextFieldsContainer"></div>
           </div>
           <div class="form-group-block">
             <label class="form-label-bold">Submission Remarks / Notes</label>
@@ -603,9 +601,9 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/js/data-store.js?v=20261207k"></script>
-  <script src="assets/js/portal-ui.js?v=20261207k"></script>
-  <script src="assets/js/dept-portal.js?v=20261207k"></script>
+  <script src="assets/js/data-store.js?v=20261208e"></script>
+  <script src="assets/js/portal-ui.js?v=20261208a"></script>
+  <script src="assets/js/dept-portal.js?v=20261208e"></script>
   <script>
     async function deptLogout() {
       const ok = await IndepUI.confirm({

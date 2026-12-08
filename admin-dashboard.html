@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/main.css?v=20261207l">
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261207l">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261208a">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261208a">
 </head>
 <body class="portal-layout">
 
@@ -368,6 +368,8 @@
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <span id="globalRegStatusBadge" class="status-pill approved">Dept Events: Enabled</span>
             <button type="button" id="btnToggleGlobalReg" class="btn btn-primary" onclick="toggleGlobalEventRegistration()">Disable Dept Events</button>
+            <span id="deptRegViewStatusBadge" class="status-pill approved">Dept Registration: Enabled</span>
+            <button type="button" id="btnToggleDeptRegView" class="btn btn-primary" onclick="toggleDeptRegistrationView()">Disable Dept Registration</button>
             <button type="button" class="btn btn-primary" onclick="printStageCallSheet()">Print Stage Sheet (by Lot)</button>
             <button type="button" class="btn btn-secondary" onclick="exportRegistrationsCSV()">Export CSV</button>
           </div>
@@ -880,6 +882,8 @@
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" onclick="downloadFullBackup()">Download Full Backup (JSON)</button>
               <button type="button" class="btn btn-secondary" onclick="runServerBackupNow()">Run Auto-Backup Now</button>
+              <button type="button" class="btn btn-secondary" onclick="checkDbConnectionAndSync()">Check DB Connection &amp; Sync</button>
+              <button type="button" class="btn btn-secondary" onclick="recoverServerDataNow()" style="background:#059669;color:#FFFFFF;border-color:#059669;">Recover Missing Submissions &amp; Logs</button>
             </div>
           </div>
         </div>
@@ -1019,9 +1023,16 @@
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="MP4"> MP4</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="WAV"> WAV</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="URL"> URL</label>
-              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="TEXT"> Song / Tune (TEXT)</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="TEXT" onchange="const w=document.getElementById('newEvTextConfigWrap'); if(w) w.style.display=this.checked?'block':'none';"> Song / Tune (TEXT)</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;"><input type="checkbox" class="new-ev-doc-cb" value="DOCX"> DOCX</label>
             </div>
+          </div>
+          <div id="newEvTextConfigWrap" style="display:none;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <label class="form-label-bold" style="margin:0;">Text Submission Fields</label>
+              <button type="button" class="btn-outline" style="padding:5px 10px;font-size:0.78rem;font-weight:700;" onclick="addAdminTextSubFieldRow('newEvTextFieldsList')">+ Add Text Field</button>
+            </div>
+            <div id="newEvTextFieldsList"></div>
           </div>
           <div class="form-group-block">
             <label class="form-label-bold">Description</label>
@@ -1205,9 +1216,9 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/js/data-store.js?v=20261207l"></script>
-  <script src="assets/js/portal-ui.js?v=20261207l"></script>
-  <script src="assets/js/admin-portal.js?v=20261207l"></script>
+  <script src="assets/js/data-store.js?v=20261208e"></script>
+  <script src="assets/js/portal-ui.js?v=20261208a"></script>
+  <script src="assets/js/admin-portal.js?v=20261208e"></script>
   <script>
     async function adminLogout() {
       const ok = await IndepUI.confirm({

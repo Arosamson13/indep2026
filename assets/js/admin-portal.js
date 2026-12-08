@@ -81,6 +81,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function renderActiveModule(moduleId) {
+  if (['mod-dashboard', 'mod-submissions', 'mod-logs', 'mod-registrations'].includes(moduleId) && !window._indepSyncingFromTab) {
+    window._indepSyncingFromTab = true;
+    IndepDataEngine.syncFromServer().finally(() => { window._indepSyncingFromTab = false; });
+  }
   switch (moduleId) {
     case 'mod-dashboard': renderDashboard(); break;
     case 'mod-departments': renderDepartmentModule(); break;
@@ -647,8 +651,92 @@ window.triggerEventPhotoUpload = function(eventId) {
   input.click();
 };
 
+window.renumberAdminTextSubFieldRows = function(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const rows = container.querySelectorAll('.admin-text-sub-field-row');
+  rows.forEach((row, idx) => {
+    const titleEl = row.querySelector('.admin-text-field-num');
+    if (titleEl) titleEl.textContent = `Field #${idx + 1}`;
+  });
+};
+
+window.addAdminTextSubFieldRow = function(containerId, label, hint, fieldId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const isFirst = container.querySelectorAll('.admin-text-sub-field-row').length === 0;
+  const finalLabel = label !== undefined ? label : (isFirst ? 'Song / Tune Registration Details' : '');
+  const finalHint = hint !== undefined ? hint : (isFirst ? 'Enter the song title, artist/composer, movie/album, or tune details for registration.' : '');
+  const safeId = fieldId || ('tf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+  const row = document.createElement('div');
+  row.className = 'admin-text-sub-field-row';
+  row.dataset.fieldId = safeId;
+  row.style.cssText = 'background:#FFFFFF;border:1px solid #DBEAFE;border-radius:10px;padding:10px;margin-bottom:8px;';
+  row.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <span class="admin-text-field-num" style="font-size:0.78rem;font-weight:700;color:#1D4ED8;">Field #${container.querySelectorAll('.admin-text-sub-field-row').length + 1}</span>
+      <button type="button" class="btn-outline" style="padding:3px 8px;font-size:0.74rem;color:#DC2626;border-color:#FECACA;" onclick="removeAdminTextSubFieldRow(this, '${containerId}')">✕ Remove</button>
+    </div>
+    <div class="form-group-block" style="margin-bottom:8px;">
+      <label class="form-label-bold" style="font-size:0.82rem;">Text Submission Field Label</label>
+      <input type="text" class="form-input-text admin-text-field-label" value="">
+    </div>
+    <div class="form-group-block" style="margin-bottom:0;">
+      <label class="form-label-bold" style="font-size:0.82rem;">Text Submission Helper Instructions</label>
+      <input type="text" class="form-input-text admin-text-field-hint" value="">
+    </div>
+  `;
+  row.querySelector('.admin-text-field-label').value = finalLabel;
+  row.querySelector('.admin-text-field-hint').value = finalHint;
+  container.appendChild(row);
+  renumberAdminTextSubFieldRows(containerId);
+};
+
+window.removeAdminTextSubFieldRow = function(btn, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const rows = container.querySelectorAll('.admin-text-sub-field-row');
+  if (rows.length <= 1) {
+    if (window.IndepUI && IndepUI.toast) IndepUI.toast('At least 1 text field is required when TEXT format is enabled.', 'warning');
+    return;
+  }
+  const row = btn.closest('.admin-text-sub-field-row');
+  if (row) row.remove();
+  renumberAdminTextSubFieldRows(containerId);
+};
+
+window.collectAdminTextSubFields = function(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return [{ id: 'tf_1', label: 'Song / Tune Registration Details', hint: '' }];
+  const rows = Array.from(container.querySelectorAll('.admin-text-sub-field-row'));
+  const fields = [];
+  rows.forEach((row, idx) => {
+    const label = (row.querySelector('.admin-text-field-label')?.value || '').trim();
+    const hint = (row.querySelector('.admin-text-field-hint')?.value || '').trim();
+    if (label || hint) {
+      fields.push({
+        id: row.dataset.fieldId || ('tf_' + (idx + 1)),
+        label: label || `Text Field ${idx + 1}`,
+        hint
+      });
+    }
+  });
+  if (fields.length === 0) {
+    fields.push({ id: 'tf_1', label: 'Song / Tune Registration Details', hint: '' });
+  }
+  return fields;
+};
+
 window.openCreateEventModal = function() {
   const modal = document.getElementById('createEventModal');
+  const list = document.getElementById('newEvTextFieldsList');
+  if (list) {
+    list.innerHTML = '';
+    addAdminTextSubFieldRow('newEvTextFieldsList', 'Song / Tune Registration Details', 'Enter the song title, artist/composer, movie/album, or tune details for registration.', 'tf_1');
+  }
+  const textCb = document.querySelector('.new-ev-doc-cb[value="TEXT"]');
+  const wrap = document.getElementById('newEvTextConfigWrap');
+  if (wrap) wrap.style.display = (textCb && textCb.checked) ? 'block' : 'none';
   if (modal) modal.classList.add('active');
 };
 
@@ -707,6 +795,9 @@ window.submitCreateEvent = async function(e) {
     maxAccompanists: (document.getElementById('newEvAccAllowed')?.value === 'true') ? (parseInt(document.getElementById('newEvMaxAcc')?.value, 10) || 0) : 0,
     requireTeamLeader: participationType === 'Team',
     docFormatRequired: docFormat,
+    textSubmissionFields: checkedFmts.includes('TEXT') ? collectAdminTextSubFields('newEvTextFieldsList') : [],
+    textSubmissionLabel: checkedFmts.includes('TEXT') ? (collectAdminTextSubFields('newEvTextFieldsList')[0]?.label || 'Song / Tune Registration Details') : '',
+    textSubmissionHint: checkedFmts.includes('TEXT') ? (collectAdminTextSubFields('newEvTextFieldsList')[0]?.hint || '') : '',
     deadlines: { registration: date, submission: date, correction: date },
     rules: ['Report 30 minutes prior to event schedule.', 'College identity cards mandatory.'],
     formFields: [{ id: 'f_notes', label: 'Performance Notes / Special Requests', type: 'text', required: false }]
@@ -891,10 +982,17 @@ window.editEventDetails = function(eventId) {
           <div style="display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;">
             ${fmtOptions.map(fmt => `
               <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;">
-                <input type="checkbox" class="ed-ev-doc-cb" value="${fmt}" ${activeFmts.includes(fmt) ? 'checked' : ''}> ${fmt}
+                <input type="checkbox" class="ed-ev-doc-cb" value="${fmt}" ${activeFmts.includes(fmt) ? 'checked' : ''} ${fmt === 'TEXT' ? 'onchange="const w=document.getElementById(\'edEvTextConfigWrap\'); if(w) w.style.display=this.checked?\'block\':\'none\';"' : ''}> ${fmt === 'TEXT' ? 'Song / Tune (TEXT)' : fmt}
               </label>
             `).join('')}
           </div>
+        </div>
+        <div id="edEvTextConfigWrap" style="display:${activeFmts.includes('TEXT') ? 'block' : 'none'};background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <label class="form-label-bold" style="margin:0;">Text Submission Fields</label>
+            <button type="button" class="btn-outline" style="padding:5px 10px;font-size:0.78rem;font-weight:700;" onclick="addAdminTextSubFieldRow('edEvTextFieldsList')">+ Add Text Field</button>
+          </div>
+          <div id="edEvTextFieldsList"></div>
         </div>
         <div class="form-group-block">
           <label class="form-label-bold">Description</label>
@@ -913,6 +1011,17 @@ window.editEventDetails = function(eventId) {
     </div>
   `;
   document.body.appendChild(modal);
+
+  const existingTextFields = (Array.isArray(ev.textSubmissionFields) && ev.textSubmissionFields.length > 0)
+    ? ev.textSubmissionFields
+    : [{
+        id: 'tf_1',
+        label: ev.textSubmissionLabel || 'Song / Tune Registration Details',
+        hint: ev.textSubmissionHint || 'Enter the song title, artist/composer, movie/album, or tune details for registration.'
+      }];
+  existingTextFields.forEach((f, idx) => {
+    addAdminTextSubFieldRow('edEvTextFieldsList', f.label || '', f.hint || '', f.id || ('tf_' + (idx + 1)));
+  });
 
   const close = () => modal.remove();
   modal.querySelector('#closeEditEvModal').onclick = close;
@@ -938,6 +1047,12 @@ window.editEventDetails = function(eventId) {
       target.maxAccompanists = target.accompanistsAllowed ? (parseInt(document.getElementById('edEvMaxAcc')?.value, 10) || 0) : 0;
       const checkedEdFmts = Array.from(modal.querySelectorAll('.ed-ev-doc-cb:checked')).map(cb => cb.value);
       target.docFormatRequired = checkedEdFmts.length > 0 ? checkedEdFmts.join(', ') : 'None';
+      if (checkedEdFmts.includes('TEXT')) {
+        const textFields = collectAdminTextSubFields('edEvTextFieldsList');
+        target.textSubmissionFields = textFields;
+        target.textSubmissionLabel = textFields[0]?.label || 'Song / Tune Registration Details';
+        target.textSubmissionHint = textFields[0]?.hint || '';
+      }
       target.description = document.getElementById('edEvDesc').value.trim();
       target.rules = document.getElementById('edEvRules').value.split('\n').map(s => s.trim()).filter(Boolean);
       IndepDataEngine.set('EVENTS', latest);
@@ -969,7 +1084,41 @@ function renderGlobalRegistrationState() {
     btn.style.background = enabled ? '' : 'linear-gradient(135deg,#EF4444,#DC2626)';
     btn.style.color = '';
   }
+
+  const regViewEnabled = settings.deptRegistrationViewEnabled !== false;
+  const regBadge = document.getElementById('deptRegViewStatusBadge');
+  const regBtn = document.getElementById('btnToggleDeptRegView');
+  if (regBadge) {
+    regBadge.innerText = regViewEnabled ? 'Dept Registration: Enabled' : 'Dept Registration: Disabled';
+    regBadge.className = `status-pill ${regViewEnabled ? 'approved' : 'rejected'}`;
+  }
+  if (regBtn) {
+    regBtn.className = 'btn btn-primary';
+    regBtn.innerText = regViewEnabled ? 'Disable Dept Registration' : 'Enable Dept Registration';
+    regBtn.style.background = regViewEnabled ? '' : 'linear-gradient(135deg,#EF4444,#DC2626)';
+    regBtn.style.color = '';
+  }
 }
+
+window.toggleDeptRegistrationView = function() {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  const currentlyEnabled = settings.deptRegistrationViewEnabled !== false;
+  settings.deptRegistrationViewEnabled = !currentlyEnabled;
+  IndepDataEngine.set('SETTINGS', settings);
+  renderGlobalRegistrationState();
+  IndepDataEngine.logActivity(
+    `Admin ${settings.deptRegistrationViewEnabled ? 'ENABLED' : 'DISABLED'} Department Registration page view`,
+    'settings',
+    'Administrator',
+    'admin'
+  );
+  IndepUI.toast(
+    settings.deptRegistrationViewEnabled
+      ? 'Department Registration pages are now VISIBLE and ENABLED.'
+      : 'Department Registration pages are now HIDDEN from Department view.',
+    settings.deptRegistrationViewEnabled ? 'success' : 'warning'
+  );
+};
 
 window.toggleGlobalEventRegistration = function() {
   const settings = IndepDataEngine.get('SETTINGS') || {};
@@ -1507,12 +1656,12 @@ window.toggleSubmissionPdfFullscreen = function() {
   }
 };
 
-window.setSubmissionStatus = function(subId, status) {
+window.setSubmissionStatus = async function(subId, status) {
   const subs = IndepDataEngine.get('SUBMISSIONS');
   const sub = subs.find(s => s.id === subId);
   if (sub) {
     sub.status = status;
-    IndepDataEngine.set('SUBMISSIONS', subs);
+    await IndepDataEngine.upsertItem('SUBMISSIONS', sub);
     IndepDataEngine.logActivity(`Submission for ${sub.eventName || sub.event} marked as ${status}`, 'submission', 'Administrator', 'admin');
     IndepDataEngine.pushNotification(`Submission ${status}`, `Your file ${sub.fileName} was reviewed and marked as ${status}.`, sub.departmentId);
     renderSubmissionModule();
@@ -1533,7 +1682,7 @@ window.requestSubmissionCorrection = async function(subId) {
   if (sub) {
     sub.status = 'Correction Required';
     sub.remarks = res.remark;
-    IndepDataEngine.set('SUBMISSIONS', subs);
+    await IndepDataEngine.upsertItem('SUBMISSIONS', sub);
     IndepDataEngine.logActivity(`Correction requested for ${sub.fileName}: ${res.remark}`, 'submission', 'Administrator', 'admin');
     IndepDataEngine.pushNotification('Correction Required', `Remark on ${sub.fileName}: ${res.remark}`, sub.departmentId);
     renderSubmissionModule();
@@ -2510,6 +2659,44 @@ window.runServerBackupNow = async function() {
   IndepUI.toast('Server auto-backup requires the live PHP/MySQL host. Use "Download Full Backup" for local export.', 'info');
 };
 
+window.checkDbConnectionAndSync = async function() {
+  const box = document.getElementById('backupStorageStatusText');
+  try {
+    const res = await fetch('api/sync.php?action=health', { cache: 'no-store' });
+    const ct = res.headers.get('content-type') || '';
+    if (res.ok && ct.includes('application/json')) {
+      const d = await res.json();
+      if (d.success && d.connected) {
+        await IndepDataEngine.syncFromServer();
+        const c = d.counts || {};
+        const summary = `MySQL Connected (${d.database}) — Depts: ${c.DEPARTMENTS ?? 0}, Events: ${c.EVENTS ?? 0}, Regs: ${c.REGISTRATIONS ?? 0}, Submissions: ${c.SUBMISSIONS ?? 0}, Attendance: ${c.ATTENDANCE ?? 0}, Logs: ${c.ACTIVITIES ?? 0}`;
+        if (box) box.innerHTML = `<strong>DB Health:</strong> ${summary}`;
+        return IndepUI.toast(summary, 'success', 'Database Synced');
+      }
+    }
+  } catch (err) {}
+  IndepUI.toast('Live PHP/MySQL endpoint not reachable in this preview environment.', 'warning');
+};
+
+window.recoverServerDataNow = async function() {
+  const box = document.getElementById('backupStorageStatusText');
+  try {
+    const res = await fetch('api/sync.php?action=recover_data', { method: 'POST', cache: 'no-store' });
+    const ct = res.headers.get('content-type') || '';
+    if (res.ok && ct.includes('application/json')) {
+      const d = await res.json();
+      if (d.success) {
+        await IndepDataEngine.syncFromServer();
+        loadBackupStorageStatus();
+        const msg = `Recovery complete: +${d.recovered_submissions} submissions (${d.orphan_files_recovered} from disk uploads), +${d.recovered_activities} activity logs across ${d.backups_scanned} backup(s). Total Submissions: ${d.total_submissions}.`;
+        if (box) box.innerHTML = `<strong>Recovery Result:</strong> ${msg}`;
+        return IndepUI.toast(msg, 'success', 'Data Recovery Complete');
+      }
+    }
+  } catch (err) {}
+  IndepUI.toast('Server data recovery requires the live PHP/MySQL host.', 'warning');
+};
+
 window.downloadFullBackup = function() {
   if (IndepDataEngine._dbConnected) {
     window.location.href = 'api/backup.php?action=download';
@@ -2801,8 +2988,18 @@ function renderNotifications() {
 }
 
 window.addEventListener('indep:db-synced', () => {
+  if (document.querySelector('.portal-modal-backdrop.active')) return;
   const activeMod = document.querySelector('.portal-module-view.active');
-  if (activeMod) renderActiveModule(activeMod.id);
+  if (activeMod && activeMod.id !== 'mod-settings') {
+    window._indepSyncingFromTab = true;
+    try { renderActiveModule(activeMod.id); } finally { window._indepSyncingFromTab = false; }
+  }
   renderNotifications();
   renderDeveloperModeState();
 });
+
+setInterval(() => {
+  if (!document.hidden && !document.querySelector('.portal-modal-backdrop.active')) {
+    IndepDataEngine.syncFromServer();
+  }
+}, 20000);

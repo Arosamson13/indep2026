@@ -38,7 +38,7 @@ $subMaxMb = 10;
 if ($folder !== 'gallery') {
     try {
         require_once __DIR__ . '/../includes/db.php';
-        $pdo = getIndepPdo();
+        $pdo = IndepDB::connect();
         $stmt = $pdo->prepare('SELECT payload FROM indep_collections WHERE collection_key = :k LIMIT 1');
         $stmt->execute([':k' => 'SETTINGS']);
         $rawSettings = $stmt->fetchColumn();
