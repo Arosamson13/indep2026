@@ -421,59 +421,99 @@
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
           <div>
             <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Submission Management</h1>
-            <p style="color: #5E718D; font-size: 0.95rem;">Manage per-event submission deadlines, filter by event, and preview PDF/audio/video files inline.</p>
+            <p style="color: #5E718D; font-size: 0.95rem;">Review department submissions, play audio/PDF inline, and manage deadlines when needed.</p>
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" id="btnToggleSubSettings" onclick="toggleSubSettingsDrawer()">Deadlines &amp; Size Limits</button>
+            <button type="button" class="btn btn-secondary" onclick="exportSubmissionsCSV()">Export CSV</button>
             <button type="button" class="btn btn-primary" onclick="openStageAudioQueueModal()">Stage Audio Queue (by Lot)</button>
-            <select id="subEventFilter" class="form-input-text" style="width: auto; min-width: 220px;" onchange="renderSubmissionModule()">
-              <option value="all">All Events</option>
-            </select>
           </div>
         </div>
 
-        <div class="ref-panel-box" style="margin-bottom: 16px; padding: 16px 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-            <div>
-              <div style="font-weight: 800; color: #0A1C3E; font-size: 0.95rem;">Department File Size Limits by Format (MB)</div>
-              <div style="color: #5E718D; font-size: 0.84rem;">Set maximum upload size per file format (e.g., PDF 10 MB, MP3 20 MB) without affecting existing deadlines.</div>
-            </div>
-            <button type="button" class="btn btn-primary" onclick="saveSubmissionSizeLimit()">Save Size Limits</button>
+        <!-- 4 Compact Live Stat Cards -->
+        <div class="ref-metrics-grid" style="margin-bottom: 16px;">
+          <div class="ref-metric-card" style="cursor:pointer;" onclick="setSubStatusQuickFilter('all')">
+            <div class="ref-metric-val" id="subCardTotal">0</div>
+            <div class="ref-metric-label">Total Submissions</div>
           </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
-            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <strong style="color:#0A1C3E;font-size:0.86rem;">PDF</strong>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input type="number" id="subMaxSizePdf" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
-                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
-              </div>
-            </div>
-            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <strong style="color:#0A1C3E;font-size:0.86rem;">MP3</strong>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input type="number" id="subMaxSizeMp3" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
-                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
-              </div>
-            </div>
-            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <strong style="color:#0A1C3E;font-size:0.86rem;">MP4</strong>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input type="number" id="subMaxSizeMp4" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
-                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
-              </div>
-            </div>
-            <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <strong style="color:#0A1C3E;font-size:0.86rem;">WAV</strong>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input type="number" id="subMaxSizeWav" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
-                <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
-              </div>
-            </div>
+          <div class="ref-metric-card" style="cursor:pointer;" onclick="setSubStatusQuickFilter('Pending')">
+            <div class="ref-metric-val" id="subCardPending" style="color:#D97706;">0</div>
+            <div class="ref-metric-label">Pending Review</div>
+          </div>
+          <div class="ref-metric-card" style="cursor:pointer;" onclick="setSubStatusQuickFilter('Approved')">
+            <div class="ref-metric-val" id="subCardApproved" style="color:#15803D;">0</div>
+            <div class="ref-metric-label">Approved</div>
+          </div>
+          <div class="ref-metric-card" style="cursor:pointer;" onclick="setSubStatusQuickFilter('Correction Required')">
+            <div class="ref-metric-val" id="subCardIssues" style="color:#B91C1C;">0</div>
+            <div class="ref-metric-label">Correction / Rejected</div>
           </div>
         </div>
 
-        <div class="ref-panel-box" style="margin-bottom: 20px; padding: 16px 20px;">
-          <div style="font-weight: 800; color: #0A1C3E; font-size: 0.95rem; margin-bottom: 10px;">Per-Event Submission Deadlines</div>
-          <div id="eventDeadlinesConfigList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        <!-- Collapsible Deadlines & Size Limits Drawer (Collapsed by default for clean UX) -->
+        <div id="subSettingsDrawer" style="display: none; margin-bottom: 18px;">
+          <div class="ref-panel-box" style="margin-bottom: 14px; padding: 16px 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+              <div>
+                <div style="font-weight: 800; color: #0A1C3E; font-size: 0.95rem;">Department File Size Limits by Format (MB)</div>
+                <div style="color: #5E718D; font-size: 0.84rem;">Set maximum upload size per file format (e.g., PDF 10 MB, MP3 20 MB) without affecting existing deadlines.</div>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="saveSubmissionSizeLimit()">Save Size Limits</button>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+              <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="color:#0A1C3E;font-size:0.86rem;">PDF</strong>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <input type="number" id="subMaxSizePdf" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                  <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+                </div>
+              </div>
+              <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="color:#0A1C3E;font-size:0.86rem;">MP3</strong>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <input type="number" id="subMaxSizeMp3" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                  <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+                </div>
+              </div>
+              <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="color:#0A1C3E;font-size:0.86rem;">MP4</strong>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <input type="number" id="subMaxSizeMp4" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                  <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+                </div>
+              </div>
+              <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="color:#0A1C3E;font-size:0.86rem;">WAV</strong>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <input type="number" id="subMaxSizeWav" class="form-input-text" min="1" max="100" step="1" value="10" style="width:68px;padding:5px 8px;font-size:0.84rem;">
+                  <span style="font-size:0.8rem;color:#64748B;font-weight:700;">MB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ref-panel-box" style="padding: 16px 20px;">
+            <div style="font-weight: 800; color: #0A1C3E; font-size: 0.95rem; margin-bottom: 10px;">Per-Event Submission Deadlines</div>
+            <div id="eventDeadlinesConfigList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
+        </div>
+
+        <!-- Clean Filter Bar -->
+        <div style="background: #FFFFFF; border: 1px solid #E2ECF8; border-radius: 18px; padding: 14px 18px; margin-bottom: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <input type="text" id="subSearchInput" class="form-input-text" style="flex: 1; min-width: 190px;" oninput="renderSubmissionModule()" aria-label="Search file, song, event, or department">
+          <select id="subEventFilter" class="ref-select-pill" onchange="renderSubmissionModule()">
+            <option value="all">All Events</option>
+          </select>
+          <select id="subDeptFilter" class="ref-select-pill" onchange="renderSubmissionModule()">
+            <option value="all">All Departments</option>
+          </select>
+          <select id="subStatusFilter" class="ref-select-pill" onchange="renderSubmissionModule()">
+            <option value="all">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Correction Required">Correction Required</option>
+            <option value="Rejected">Rejected</option>
+          </select>
         </div>
 
         <div class="portal-table-card">
@@ -481,10 +521,10 @@
             <table class="portal-data-table">
               <thead>
                 <tr>
-                  <th>Event & Dept</th>
-                  <th>File / Link</th>
-                  <th>Version</th>
-                  <th>Date & Time</th>
+                  <th>File / Submission</th>
+                  <th>Event</th>
+                  <th>Department</th>
+                  <th>Version &amp; Time</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -1354,7 +1394,7 @@
   <!-- Scripts -->
   <script src="assets/js/data-store.js?v=20261211a"></script>
   <script src="assets/js/portal-ui.js?v=20261208a"></script>
-  <script src="assets/js/admin-portal.js?v=20261208i"></script>
+  <script src="assets/js/admin-portal.js?v=20261211b"></script>
   <script>
     async function adminLogout() {
       const ok = await IndepUI.confirm({

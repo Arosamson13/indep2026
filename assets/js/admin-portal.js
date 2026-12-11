@@ -1421,9 +1421,65 @@ window.viewRegDetails = function(regId) {
 // -----------------------------------------------------------------------------
 // 5. SUBMISSION MANAGEMENT
 // -----------------------------------------------------------------------------
+window.toggleSubSettingsDrawer = function() {
+  const drawer = document.getElementById('subSettingsDrawer');
+  const btn = document.getElementById('btnToggleSubSettings');
+  if (!drawer) return;
+  const open = drawer.style.display === 'none' || !drawer.style.display;
+  drawer.style.display = open ? 'block' : 'none';
+  if (btn) btn.innerText = open ? 'Hide Deadlines & Size Limits' : 'Deadlines & Size Limits';
+};
+
+window.setSubStatusQuickFilter = function(status) {
+  const el = document.getElementById('subStatusFilter');
+  if (el) {
+    el.value = status;
+    renderSubmissionModule();
+  }
+};
+
+window.exportSubmissionsCSV = function() {
+  const subs = IndepDataEngine.get('SUBMISSIONS') || [];
+  if (subs.length === 0) return IndepUI.toast('No submissions to export.', 'warning');
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['ID', 'File / Entry', 'Format', 'Size', 'Event', 'Department', 'Version', 'Submitted At', 'Status', 'Remarks'].join(',')];
+  subs.forEach(s => {
+    lines.push([
+      csvEsc(s.id), csvEsc(s.fileName), csvEsc(s.format || s.fileCategory || ''), csvEsc(s.fileSize || ''),
+      csvEsc(s.eventName || s.event), csvEsc(s.departmentName || s.department),
+      csvEsc('v' + (s.versions ? s.versions.length : (s.version || 1))),
+      csvEsc(s.submittedAt || s.date || ''), csvEsc(s.status || 'Pending'), csvEsc(s.remarks || '')
+    ].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `indep2026-submissions-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  IndepUI.toast('Submissions CSV exported!', 'success');
+};
+
 function renderSubmissionModule() {
   const subs = IndepDataEngine.get('SUBMISSIONS') || [];
   const events = IndepDataEngine.get('EVENTS') || [];
+  const depts = (IndepDataEngine.get('DEPARTMENTS') || []).filter(d => (d.status || 'active') === 'active');
+
+  // Update 4 live summary cards
+  const cTotal = document.getElementById('subCardTotal');
+  const cPending = document.getElementById('subCardPending');
+  const cApproved = document.getElementById('subCardApproved');
+  const cIssues = document.getElementById('subCardIssues');
+  if (cTotal) cTotal.innerText = subs.length;
+  if (cPending) cPending.innerText = subs.filter(s => (s.status || 'Pending') === 'Pending').length;
+  if (cApproved) cApproved.innerText = subs.filter(s => s.status === 'Approved').length;
+  if (cIssues) cIssues.innerText = subs.filter(s => s.status === 'Correction Required' || s.status === 'Rejected').length;
+
+  const deptFilterEl = document.getElementById('subDeptFilter');
+  const selectedDeptId = deptFilterEl ? deptFilterEl.value : 'all';
+  if (deptFilterEl) {
+    deptFilterEl.innerHTML = '<option value="all">All Departments</option>' +
+      depts.map(d => `<option value="${d.id}" ${selectedDeptId === d.id ? 'selected' : ''}>${d.name}</option>`).join('');
+  }
   const settings = IndepDataEngine.get('SETTINGS') || {};
   const fallbackMb = parseInt(settings.maxSubmissionFileSizeMb, 10) || 10;
   const byFmt = settings.maxSizeByFormat || {};
@@ -1502,9 +1558,16 @@ function renderSubmissionModule() {
     }
   }
 
-  const filteredSubs = selectedEvId && selectedEvId !== 'all'
-    ? subs.filter(s => s.eventId === selectedEvId || (events.find(e => e.id === selectedEvId)?.name === (s.eventName || s.event)))
-    : subs;
+  const selectedStatus = document.getElementById('subStatusFilter')?.value || 'all';
+  const searchQ = (document.getElementById('subSearchInput')?.value || '').trim().toLowerCase();
+
+  const filteredSubs = subs.filter(s => {
+    const matchEv = !selectedEvId || selectedEvId === 'all' || s.eventId === selectedEvId || (events.find(e => e.id === selectedEvId)?.name === (s.eventName || s.event));
+    const matchDept = !selectedDeptId || selectedDeptId === 'all' || s.departmentId === selectedDeptId || (depts.find(d => d.id === selectedDeptId)?.name === (s.departmentName || s.department));
+    const matchStatus = selectedStatus === 'all' || (s.status || 'Pending') === selectedStatus;
+    const matchQ = !searchQ || `${s.fileName || ''} ${s.submittedText || ''} ${s.eventName || s.event || ''} ${s.departmentName || s.department || ''}`.toLowerCase().includes(searchQ);
+    return matchEv && matchDept && matchStatus && matchQ;
+  });
 
   const tbody = document.getElementById('submissionsTableBody');
   if (!tbody) return;
