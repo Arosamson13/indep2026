@@ -536,6 +536,33 @@ try {
         }
 
         // 4. Scan uploads/submissions/ on disk for any unreferenced uploaded files
+        // Build activity lookup to match orphan files back to Department & Event when possible
+        $allDepts = $loadCol('DEPARTMENTS');
+        $deptByName = [];
+        foreach ($allDepts as $dp) {
+            if (!empty($dp['name'])) $deptByName[strtolower(trim((string)$dp['name']))] = $dp;
+        }
+        $allEvents = $loadCol('EVENTS');
+        $evByName = [];
+        foreach ($allEvents as $evItem) {
+            if (!empty($evItem['name'])) $evByName[strtolower(trim((string)$evItem['name']))] = $evItem;
+        }
+        $actSubLookup = [];
+        foreach ($actById as $actItem) {
+            $txt = (string)($actItem['text'] ?? '');
+            if (preg_match('/^(.+?)\s+submitted\s+"([^"]+)"\s+\(v\d+\)\s+for\s+(.+)$/i', $txt, $m)) {
+                $normFn = preg_replace('/[^a-z0-9]/', '', strtolower(pathinfo($m[2], PATHINFO_FILENAME)));
+                if ($normFn !== '') {
+                    $actSubLookup[$normFn][] = [
+                        'deptName' => trim($m[1]),
+                        'fileName' => trim($m[2]),
+                        'eventName' => trim($m[3]),
+                        'time' => (string)($actItem['timestamp'] ?? $actItem['time'] ?? '')
+                    ];
+                }
+            }
+        }
+
         $knownUrls = [];
         foreach ($subById as $s) {
             if (!empty($s['fileUrl'])) $knownUrls[(string)$s['fileUrl']] = true;
@@ -560,27 +587,39 @@ try {
                     $sizeMb = round(((int)@filesize($df)) / (1024 * 1024), 2) . ' MB';
                     $recId = 'SUB-REC-' . substr(md5($bn), 0, 6);
                     if (!isset($subById[$recId])) {
+                        $baseNoTs = preg_replace('/^\d{8}_\d{6}_/', '', pathinfo($bn, PATHINFO_FILENAME));
+                        $baseClean = preg_replace('/_[0-9a-f]{6}$/i', '', (string)$baseNoTs);
+                        $normDisk = preg_replace('/[^a-z0-9]/', '', strtolower((string)$baseClean));
+                        $matchedAct = ($normDisk !== '' && !empty($actSubLookup[$normDisk])) ? $actSubLookup[$normDisk][0] : null;
+
+                        $evName = $matchedAct ? $matchedAct['eventName'] : 'Recovered Upload (Verify Event)';
+                        $deptName = $matchedAct ? $matchedAct['deptName'] : 'Uploaded File on Server';
+                        $origName = $matchedAct ? $matchedAct['fileName'] : $bn;
+                        $evObj = $evByName[strtolower($evName)] ?? null;
+                        $deptObj = $deptByName[strtolower($deptName)] ?? null;
+
                         $subById[$recId] = [
                             'id' => $recId,
                             'registrationId' => '',
-                            'eventId' => '',
-                            'eventName' => 'Recovered Upload (Verify Event)',
-                            'event' => 'Recovered Upload (Verify Event)',
-                            'departmentId' => '',
-                            'departmentName' => 'Uploaded File on Server',
-                            'department' => 'Uploaded File on Server',
-                            'fileName' => $bn,
+                            'eventId' => $evObj ? (string)($evObj['id'] ?? '') : '',
+                            'eventName' => $evName,
+                            'event' => $evName,
+                            'departmentId' => $deptObj ? (string)($deptObj['id'] ?? '') : '',
+                            'departmentName' => $deptName,
+                            'department' => $deptName,
+                            'fileName' => $origName,
                             'fileUrl' => $relUrl,
-                            'fileType' => '',
+                            'fileType' => $ext === 'mp3' ? 'audio/mp3' : ($ext === 'pdf' ? 'application/pdf' : ''),
                             'fileCategory' => strtoupper($ext) . ' File',
                             'format' => strtoupper($ext),
+                            'slotFormat' => strtoupper($ext),
                             'fileSize' => $sizeMb,
                             'submittedAt' => $mtime,
                             'date' => $mtime,
                             'status' => 'Pending',
                             'version' => 'v1',
-                            'remarks' => 'Recovered unlinked upload file from server disk',
-                            'versions' => [['version' => 1, 'fileName' => $bn, 'submittedAt' => $mtime, 'remarks' => 'Recovered from disk', 'fileUrl' => $relUrl]]
+                            'remarks' => $matchedAct ? 'Recovered from server disk & matched via activity log' : 'Recovered unlinked upload file from server disk',
+                            'versions' => [['version' => 1, 'fileName' => $origName, 'submittedAt' => $mtime, 'remarks' => 'Recovered from disk', 'fileUrl' => $relUrl]]
                         ];
                         $orphanFilesRecovered++;
                     }

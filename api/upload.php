@@ -14,9 +14,24 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+if (!isset($_FILES['file'])) {
     http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'No valid file uploaded.']);
+    echo json_encode(['success' => false, 'message' => 'No file received by server (file may exceed PHP post_max_size limit).']);
+    exit;
+}
+
+if ($_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+    $errCode = (int)$_FILES['file']['error'];
+    $errMap = [
+        UPLOAD_ERR_INI_SIZE => 'File exceeds server PHP upload_max_filesize limit. Please compress the MP3 or ask Admin to increase PHP upload limit.',
+        UPLOAD_ERR_FORM_SIZE => 'File exceeds form size limit.',
+        UPLOAD_ERR_PARTIAL => 'File upload was interrupted. Please try again.',
+        UPLOAD_ERR_NO_FILE => 'No file was selected.',
+        UPLOAD_ERR_NO_TMP_DIR => 'Server temp folder missing.',
+        UPLOAD_ERR_CANT_WRITE => 'Server failed to write uploaded file to disk.',
+    ];
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => $errMap[$errCode] ?? ('Upload error code: ' . $errCode)]);
     exit;
 }
 
@@ -83,7 +98,10 @@ if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
 try {
     require_once __DIR__ . '/../includes/db.php';
     $pdoLog = IndepDB::connect();
-    indepWriteDbAuditLog($pdoLog, 'file_upload', 'SUBMISSIONS', "Uploaded $originalName -> uploads/$folder/$targetName ($ext)", 'success');
+    $deptActor = trim((string)($_POST['departmentName'] ?? ''));
+    $evLabel = trim((string)($_POST['eventName'] ?? ''));
+    $extra = $evLabel !== '' ? " for $evLabel" : '';
+    indepWriteDbAuditLog($pdoLog, 'file_upload', 'SUBMISSIONS', "Uploaded $originalName$extra -> uploads/$folder/$targetName ($ext)", 'success', $deptActor !== '' ? $deptActor : null);
 } catch (Throwable $e) {}
 
 echo json_encode([

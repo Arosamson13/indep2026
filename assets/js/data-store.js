@@ -392,7 +392,7 @@ class IndepDataEngine {
     if (this._syncPromise) return this._syncPromise;
     this._syncPromise = (async () => {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
       try {
         const res = await fetch('api/sync.php?action=load_all', {
           cache: 'no-store',

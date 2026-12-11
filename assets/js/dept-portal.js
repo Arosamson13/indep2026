@@ -1578,17 +1578,28 @@ window.submitMaterialFile = async function(e) {
       return IndepUI.toast(`File exceeds the ${maxMb} MB maximum size limit for .${ext.toUpperCase()}. Please compress and retry.`, 'error', 'File Too Large');
     }
 
-    // Try uploading to PHP endpoint first; fallback to Data URL for small files in static preview
+    // Try uploading to PHP endpoint first; fallback to Data URL only in static non-PHP preview
+    let serverRejectedMsg = '';
     try {
       const fd = new FormData();
       fd.append('file', file);
+      fd.append('departmentName', user.departmentName || '');
+      fd.append('eventName', eventTitle || '');
       const upRes = await fetch('api/upload.php', { method: 'POST', body: fd });
       const ct = upRes.headers.get('content-type') || '';
-      if (upRes.ok && ct.includes('application/json')) {
+      if (ct.includes('application/json')) {
         const upJson = await upRes.json();
-        if (upJson.success && upJson.url) fileUrl = upJson.url;
+        if (upRes.ok && upJson.success && upJson.url) {
+          fileUrl = upJson.url;
+        } else if (!upJson.success && upJson.message) {
+          serverRejectedMsg = upJson.message;
+        }
       }
     } catch (err) {}
+
+    if (serverRejectedMsg) {
+      return IndepUI.toast(serverRejectedMsg, 'error', 'Upload Failed');
+    }
 
     if (!fileUrl && window.IndepUI && IndepUI.saveLocalFile) {
       fileUrl = await IndepUI.saveLocalFile(file);
@@ -1641,7 +1652,7 @@ window.submitMaterialFile = async function(e) {
   } else {
     const fileTypeMap = { text: 'text/plain', url: 'text/url', mp3: 'audio/mp3', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/docx' };
     savedSub = {
-      id: 'SUB-' + Math.floor(1000 + Math.random() * 9000),
+      id: 'SUB-' + Date.now() + '-' + Math.floor(1000 + Math.random() * 9000),
       registrationId: regId,
       eventId: regObj ? regObj.eventId : (modalEvId || ''),
       eventName: eventTitle,
@@ -1667,7 +1678,10 @@ window.submitMaterialFile = async function(e) {
     subs.push(savedSub);
   }
 
-  await IndepDataEngine.upsertItem('SUBMISSIONS', savedSub);
+  const upsertRes = await IndepDataEngine.upsertItem('SUBMISSIONS', savedSub);
+  if (IndepDataEngine._dbConnected && upsertRes && !upsertRes.ok) {
+    return IndepUI.toast('Could not save submission to the server database. Please check your connection and try again.', 'error', 'Sync Failed');
+  }
   IndepDataEngine.logActivity(`${user.departmentName} submitted "${fileName}" (${nextVer}) for ${eventTitle}`, 'submission', user.departmentName, 'department');
   IndepDataEngine.addNotification(`Material submission recorded for ${eventTitle} (${nextVer}).`, 'info');
 
