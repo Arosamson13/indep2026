@@ -1622,7 +1622,11 @@ window.submitMaterialFile = async function(e) {
     const sameRegOrEvDept = s.registrationId === regId ||
       (regObj && s.eventId === regObj.eventId && (s.departmentId === user.departmentId || s.departmentName === user.departmentName));
     if (!sameRegOrEvDept) return false;
-    if (!slotFormat) return true;
+    if (!slotFormat) {
+      const sFmt = String(s.slotFormat || s.format || '').toUpperCase();
+      if (sFmt && sFmt !== ext.toUpperCase()) return false;
+      return true;
+    }
     const sf = String(s.slotFormat || s.format || '').toUpperCase();
     const fExt = (s.fileName || '').split('.').pop().toUpperCase();
     return sf === slotFormat.toUpperCase() || fExt === slotFormat.toUpperCase();

@@ -1666,22 +1666,14 @@ window.previewSubmissionFile = async function(subId) {
   const isPdf = ext === 'pdf' || ft.includes('pdf');
   const isAudio = ['mp3', 'wav', 'ogg'].includes(ext) || ft.startsWith('audio/');
   const isVideo = ['mp4', 'webm', 'mov', 'm4v'].includes(ext) || ft.startsWith('video/');
-  const isText = (sub.format || '').toUpperCase() === 'TEXT' || ft === 'text/plain' || Boolean(sub.submittedText);
-  const isUrl = !isText && ((sub.format || '').toUpperCase() === 'URL' || ft === 'text/url' || (!isPdf && !isAudio && !isVideo && /^https?:\/\//i.test(sub.fileUrl || sub.fileName || '')));
-  const resolvedUrl = (!isUrl && !isText && sub.fileUrl && window.IndepUI && IndepUI.resolveFileUrl)
+  const isUrl = !isPdf && !isAudio && !isVideo && ((sub.format || '').toUpperCase() === 'URL' || ft === 'text/url' || /^https?:\/\//i.test(sub.fileUrl || sub.fileName || ''));
+  const hasTextDetails = Boolean(sub.submittedText) || (sub.format || '').toUpperCase() === 'TEXT' || ft === 'text/plain';
+  const resolvedUrl = (!isUrl && sub.fileUrl && window.IndepUI && IndepUI.resolveFileUrl)
     ? await IndepUI.resolveFileUrl(sub.fileUrl)
     : (sub.fileUrl || '');
 
   let mediaPreviewHtml = '';
-  if (isText) {
-    const safeText = String(sub.submittedText || sub.fileName || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    mediaPreviewHtml = `
-      <div style="background:#0A1C3E;color:#FFFFFF;border-radius:14px;padding:18px;margin-bottom:14px;">
-        <div style="font-size:0.78rem;color:#93C5FD;font-weight:700;margin-bottom:6px;">SONG / TUNE REGISTRATION DETAILS</div>
-        <div style="white-space:pre-wrap;font-size:0.95rem;line-height:1.5;color:#F8FAFC;">${safeText}</div>
-      </div>
-    `;
-  } else if (isUrl && (sub.fileUrl || sub.fileName)) {
+  if (isUrl && (sub.fileUrl || sub.fileName)) {
     const targetUrl = sub.fileUrl || sub.fileName;
     mediaPreviewHtml = `
       <div style="background:#0A1C3E;color:#FFFFFF;border-radius:14px;padding:18px;margin-bottom:14px;">
@@ -1690,7 +1682,7 @@ window.previewSubmissionFile = async function(subId) {
         <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" style="text-decoration:none;">Open Submitted Link</a>
       </div>
     `;
-  } else if (resolvedUrl) {
+  } else if (resolvedUrl && (isPdf || isAudio || isVideo)) {
     if (isPdf) {
       mediaPreviewHtml = `
         <div id="subPdfWrap" style="margin-bottom:14px;">
@@ -1732,6 +1724,16 @@ window.previewSubmissionFile = async function(subId) {
         </div>
       `;
     }
+  }
+
+  if (hasTextDetails) {
+    const safeText = String(sub.submittedText || sub.fileName || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    mediaPreviewHtml += `
+      <div style="background:#0A1C3E;color:#FFFFFF;border-radius:14px;padding:18px;margin-bottom:14px;">
+        <div style="font-size:0.78rem;color:#93C5FD;font-weight:700;margin-bottom:6px;">SONG / TUNE REGISTRATION DETAILS</div>
+        <div style="white-space:pre-wrap;font-size:0.95rem;line-height:1.5;color:#F8FAFC;">${safeText}</div>
+      </div>
+    `;
   }
 
   if (!mediaPreviewHtml) {
