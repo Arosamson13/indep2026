@@ -1167,7 +1167,58 @@ function renderGlobalRegistrationState() {
     regBtn.style.background = regViewEnabled ? '' : 'linear-gradient(135deg,#EF4444,#DC2626)';
     regBtn.style.color = '';
   }
+
+  const onEnabled = settings.onStageRegistrationEnabled !== false;
+  const onBadge = document.getElementById('onStageRegStatusBadge');
+  const onBtn = document.getElementById('btnToggleOnStageReg');
+  if (onBadge) {
+    onBadge.innerText = onEnabled ? 'On-Stage: Enabled' : 'On-Stage: Disabled';
+    onBadge.className = `status-pill ${onEnabled ? 'approved' : 'rejected'}`;
+  }
+  if (onBtn) {
+    onBtn.className = 'btn btn-primary';
+    onBtn.innerText = onEnabled ? 'Disable On-Stage' : 'Enable On-Stage';
+    onBtn.style.background = onEnabled ? '' : 'linear-gradient(135deg,#EF4444,#DC2626)';
+    onBtn.style.color = '';
+  }
+
+  const offEnabled = settings.offStageRegistrationEnabled !== false;
+  const offBadge = document.getElementById('offStageRegStatusBadge');
+  const offBtn = document.getElementById('btnToggleOffStageReg');
+  if (offBadge) {
+    offBadge.innerText = offEnabled ? 'Off-Stage: Enabled' : 'Off-Stage: Disabled';
+    offBadge.className = `status-pill ${offEnabled ? 'approved' : 'rejected'}`;
+  }
+  if (offBtn) {
+    offBtn.className = 'btn btn-primary';
+    offBtn.innerText = offEnabled ? 'Disable Off-Stage' : 'Enable Off-Stage';
+    offBtn.style.background = offEnabled ? '' : 'linear-gradient(135deg,#EF4444,#DC2626)';
+    offBtn.style.color = '';
+  }
 }
+
+window.toggleStageRegistration = function(stage) {
+  const settings = IndepDataEngine.get('SETTINGS') || {};
+  const isOn = stage === 'on';
+  const key = isOn ? 'onStageRegistrationEnabled' : 'offStageRegistrationEnabled';
+  const label = isOn ? 'On-Stage' : 'Off-Stage';
+  const currentlyEnabled = settings[key] !== false;
+  settings[key] = !currentlyEnabled;
+  IndepDataEngine.set('SETTINGS', settings);
+  renderGlobalRegistrationState();
+  IndepDataEngine.logActivity(
+    `Admin ${settings[key] ? 'ENABLED' : 'DISABLED'} ${label} Department Registration`,
+    'settings',
+    'Administrator',
+    'admin'
+  );
+  IndepUI.toast(
+    settings[key]
+      ? `${label} event registrations are now ENABLED for Departments.`
+      : `${label} event registrations are now DISABLED for Departments.`,
+    settings[key] ? 'success' : 'warning'
+  );
+};
 
 window.toggleDeptRegistrationView = function() {
   const settings = IndepDataEngine.get('SETTINGS') || {};
@@ -1438,9 +1489,27 @@ window.setSubStatusQuickFilter = function(status) {
   }
 };
 
-window.exportSubmissionsCSV = function() {
+function getFilteredSubmissionsForAdmin() {
   const subs = IndepDataEngine.get('SUBMISSIONS') || [];
-  if (subs.length === 0) return IndepUI.toast('No submissions to export.', 'warning');
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const depts = (IndepDataEngine.get('DEPARTMENTS') || []).filter(d => (d.status || 'active') === 'active');
+  const selectedEvId = document.getElementById('subEventFilter')?.value || 'all';
+  const selectedDeptId = document.getElementById('subDeptFilter')?.value || 'all';
+  const selectedStatus = document.getElementById('subStatusFilter')?.value || 'all';
+  const searchQ = (document.getElementById('subSearchInput')?.value || '').trim().toLowerCase();
+
+  return subs.filter(s => {
+    const matchEv = !selectedEvId || selectedEvId === 'all' || s.eventId === selectedEvId || (events.find(e => e.id === selectedEvId)?.name === (s.eventName || s.event));
+    const matchDept = !selectedDeptId || selectedDeptId === 'all' || s.departmentId === selectedDeptId || (depts.find(d => d.id === selectedDeptId)?.name === (s.departmentName || s.department));
+    const matchStatus = selectedStatus === 'all' || (s.status || 'Pending') === selectedStatus;
+    const matchQ = !searchQ || `${s.fileName || ''} ${s.submittedText || ''} ${s.eventName || s.event || ''} ${s.departmentName || s.department || ''}`.toLowerCase().includes(searchQ);
+    return matchEv && matchDept && matchStatus && matchQ;
+  });
+}
+
+window.exportSubmissionsCSV = function() {
+  const subs = getFilteredSubmissionsForAdmin();
+  if (subs.length === 0) return IndepUI.toast('No submissions match the current filters.', 'warning');
   const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [['ID', 'File / Entry', 'Format', 'Size', 'Event', 'Department', 'Version', 'Submitted At', 'Status', 'Remarks'].join(',')];
   subs.forEach(s => {
@@ -1451,12 +1520,89 @@ window.exportSubmissionsCSV = function() {
       csvEsc(s.submittedAt || s.date || ''), csvEsc(s.status || 'Pending'), csvEsc(s.remarks || '')
     ].join(','));
   });
+  const evEl = document.getElementById('subEventFilter');
+  const evLabel = evEl && evEl.value !== 'all'
+    ? (evEl.options[evEl.selectedIndex]?.text || 'event').replace(/[^a-zA-Z0-9_-]+/g, '_')
+    : 'all_events';
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `indep2026-submissions-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `indep2026-submissions-${evLabel}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
-  IndepUI.toast('Submissions CSV exported!', 'success');
+  IndepUI.toast(`Exported ${subs.length} filtered submission(s) to CSV!`, 'success');
+};
+
+async function triggerDeptNamedFileDownload(items) {
+  const downloadable = items.filter(it => it && it.sub && it.sub.fileUrl && !/^https?:\/\/\S+$/i.test(it.sub.fileUrl) === false ? false : Boolean(it.sub && it.sub.fileUrl));
+  const filesOnly = items.filter(it => {
+    const s = it && it.sub;
+    if (!s || !s.fileUrl) return false;
+    const fmt = String(s.format || '').toUpperCase();
+    const ft = String(s.fileType || '').toLowerCase();
+    return fmt !== 'TEXT' && fmt !== 'URL' && ft !== 'text/plain' && ft !== 'text/url';
+  });
+
+  if (filesOnly.length === 0) {
+    return IndepUI.toast('No downloadable uploaded files (MP3/PDF/MP4/WAV) found for the current filters.', 'warning');
+  }
+
+  const sanitize = s => String(s || '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'File';
+  const uniqueEvents = new Set(filesOnly.map(it => (it.eventName || it.sub.eventName || it.sub.event || '').trim()));
+  const singleEvent = uniqueEvents.size === 1;
+  const usedNames = new Map();
+
+  let started = 0;
+  for (let i = 0; i < filesOnly.length; i++) {
+    const it = filesOnly[i];
+    const s = it.sub;
+    const resolvedUrl = (window.IndepUI && IndepUI.resolveFileUrl) ? await IndepUI.resolveFileUrl(s.fileUrl) : s.fileUrl;
+    if (!resolvedUrl) continue;
+
+    const ext = ((s.fileName || s.fileUrl || 'file').split('.').pop() || 'bin').split('?')[0].toLowerCase();
+    const deptClean = sanitize(it.deptName || s.departmentName || s.department || 'Department');
+    const evClean = sanitize(it.eventName || s.eventName || s.event || 'Event');
+    let baseName = singleEvent ? deptClean : `${deptClean}_${evClean}`;
+    const count = (usedNames.get(baseName) || 0) + 1;
+    usedNames.set(baseName, count);
+    if (count > 1) baseName = `${baseName}_${count}`;
+
+    setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = resolvedUrl;
+      a.download = `${baseName}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }, started * 250);
+    started++;
+  }
+
+  if (started === 0) {
+    return IndepUI.toast('Could not resolve file URLs for download.', 'warning');
+  }
+  IndepUI.toast(`Downloading ${started} file(s) named by Department...`, 'success');
+}
+
+window.downloadFilteredSubmissionFiles = function() {
+  const subs = getFilteredSubmissionsForAdmin();
+  const items = subs.map(s => ({
+    deptName: s.departmentName || s.department || 'Department',
+    eventName: s.eventName || s.event || 'Event',
+    slot: s.slotFormat || s.format || '',
+    sub: s
+  }));
+  triggerDeptNamedFileDownload(items);
+};
+
+window.downloadFilteredSummaryFiles = function() {
+  const { rows } = getSubSummaryData();
+  const items = rows.filter(r => r.isSubmitted && r.sub).map(r => ({
+    deptName: r.deptName,
+    eventName: r.eventName,
+    slot: r.slot,
+    sub: r.sub
+  }));
+  triggerDeptNamedFileDownload(items);
 };
 
 function renderSubmissionModule() {
@@ -2053,12 +2199,16 @@ window.exportSubmissionSummaryCSV = function() {
       csvEsc(r.sub ? (r.sub.submittedAt || r.sub.date || '') : '')
     ].join(','));
   });
+  const evEl = document.getElementById('subSumEventFilter');
+  const evLabel = evEl && evEl.value !== 'all'
+    ? (evEl.options[evEl.selectedIndex]?.text || 'event').replace(/[^a-zA-Z0-9_-]+/g, '_')
+    : 'all_events';
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `indep2026-submission-summary-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `indep2026-submission-summary-${evLabel}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
-  IndepUI.toast('Submission summary CSV exported!', 'success');
+  IndepUI.toast(`Exported ${rows.length} filtered summary row(s) to CSV!`, 'success');
 };
 
 // -----------------------------------------------------------------------------

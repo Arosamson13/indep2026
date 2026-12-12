@@ -364,6 +364,10 @@
             <button type="button" id="btnToggleGlobalReg" class="btn btn-primary" onclick="toggleGlobalEventRegistration()">Disable Dept Events</button>
             <span id="deptRegViewStatusBadge" class="status-pill approved">Dept Registration: Enabled</span>
             <button type="button" id="btnToggleDeptRegView" class="btn btn-primary" onclick="toggleDeptRegistrationView()">Disable Dept Registration</button>
+            <span id="onStageRegStatusBadge" class="status-pill approved">On-Stage: Enabled</span>
+            <button type="button" id="btnToggleOnStageReg" class="btn btn-primary" onclick="toggleStageRegistration('on')">Disable On-Stage</button>
+            <span id="offStageRegStatusBadge" class="status-pill approved">Off-Stage: Enabled</span>
+            <button type="button" id="btnToggleOffStageReg" class="btn btn-primary" onclick="toggleStageRegistration('off')">Disable Off-Stage</button>
             <button type="button" class="btn btn-primary" onclick="printStageCallSheet()">Print Stage Sheet (by Lot)</button>
             <button type="button" class="btn btn-secondary" onclick="exportRegistrationsCSV()">Export CSV</button>
           </div>
@@ -425,7 +429,8 @@
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary" id="btnToggleSubSettings" onclick="toggleSubSettingsDrawer()">Deadlines &amp; Size Limits</button>
-            <button type="button" class="btn btn-secondary" onclick="exportSubmissionsCSV()">Export CSV</button>
+            <button type="button" class="btn btn-secondary" onclick="exportSubmissionsCSV()">Export Filtered CSV</button>
+            <button type="button" class="btn btn-secondary" onclick="downloadFilteredSubmissionFiles()">Download Files (Dept Name)</button>
             <button type="button" class="btn btn-primary" onclick="openStageAudioQueueModal()">Stage Audio Queue (by Lot)</button>
           </div>
         </div>
@@ -548,7 +553,8 @@
             <p style="color: #5E718D; font-size: 0.95rem;">Filter and view which departments have submitted or not submitted, summarized department-wise and event-wise.</p>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button type="button" class="btn btn-secondary" onclick="exportSubmissionSummaryCSV()">Export Summary CSV</button>
+            <button type="button" class="btn btn-secondary" onclick="exportSubmissionSummaryCSV()">Export Filtered CSV</button>
+            <button type="button" class="btn btn-primary" onclick="downloadFilteredSummaryFiles()">Download Files (Dept Name)</button>
           </div>
         </div>
 
@@ -1394,7 +1400,7 @@
   <!-- Scripts -->
   <script src="assets/js/data-store.js?v=20261211a"></script>
   <script src="assets/js/portal-ui.js?v=20261208a"></script>
-  <script src="assets/js/admin-portal.js?v=20261211c"></script>
+  <script src="assets/js/admin-portal.js?v=20261212a"></script>
   <script>
     async function adminLogout() {
       const ok = await IndepUI.confirm({

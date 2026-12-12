@@ -245,6 +245,18 @@ function isDeptAllowedForEvent(ev, user) {
   return !Array.isArray(ev.allowedDepartments) || ev.allowedDepartments.includes(user.departmentId);
 }
 
+function isEventCategoryRegEnabled(ev, settings) {
+  const cfg = settings || IndepDataEngine.get('SETTINGS') || {};
+  const cat = String(ev?.category || '').trim().toLowerCase();
+  if (cat.includes('on-stage') || cat.includes('on stage')) {
+    return cfg.onStageRegistrationEnabled !== false;
+  }
+  if (cat.includes('off-stage') || cat.includes('off stage')) {
+    return cfg.offStageRegistrationEnabled !== false;
+  }
+  return true;
+}
+
 function isEventRegDeadlinePassed(ev) {
   if (!ev || !ev.regDeadlineEnabled || !ev.regDeadlineAt) return false;
   return Date.now() > new Date(ev.regDeadlineAt).getTime();
@@ -402,7 +414,7 @@ function renderDeptEvents(searchQuery = '') {
     return;
   }
 
-  const events = (IndepDataEngine.get('EVENTS') || []).filter(ev => isDeptAllowedForEvent(ev, user));
+  const events = (IndepDataEngine.get('EVENTS') || []).filter(ev => isDeptAllowedForEvent(ev, user) && isEventCategoryRegEnabled(ev, sysSettings));
 
   const q = (searchQuery || '').toLowerCase();
   const filtered = events.filter(ev => !q || ev.name.toLowerCase().includes(q) || (ev.venue || '').toLowerCase().includes(q) || (ev.category || '').toLowerCase().includes(q));
@@ -510,9 +522,11 @@ window.quickRegisterIndiv = function(eventId) {
 function renderIndividualRegForm() {
   const user = IndepDataEngine.getCurrentUser();
   const events = IndepDataEngine.get('EVENTS');
+  const sysSettings = IndepDataEngine.get('SETTINGS') || {};
   const indivEvents = events.filter(e =>
     e.participationType === 'Individual' &&
     isDeptAllowedForEvent(e, user) &&
+    isEventCategoryRegEnabled(e, sysSettings) &&
     !isDeptRegisteredForEvent(e.id, user) &&
     !isEventRegDeadlinePassed(e)
   );
@@ -555,6 +569,9 @@ window.submitIndividualRegistration = function(e) {
   const sysSettings = IndepDataEngine.get('SETTINGS') || {};
   if (sysSettings.registrationLocked || sysSettings.systemStatus === 'closed' || sysSettings.deptEventsRegistrationEnabled === false) {
     return IndepUI.toast('Registrations are currently disabled/frozen by Admin.', 'error', 'Registration Locked');
+  }
+  if (!isEventCategoryRegEnabled(ev, sysSettings)) {
+    return IndepUI.toast(`${ev.category} registrations are currently disabled by Admin.`, 'error', 'Registration Disabled');
   }
   if (isEventRegDeadlinePassed(ev)) {
     return IndepUI.toast(`Registration deadline for ${ev.name} has passed.`, 'error');
@@ -613,9 +630,11 @@ let teamMemberList = [];
 function renderTeamRegForm() {
   const user = IndepDataEngine.getCurrentUser();
   const events = IndepDataEngine.get('EVENTS');
+  const sysSettings = IndepDataEngine.get('SETTINGS') || {};
   const teamEvents = events.filter(e =>
     e.participationType === 'Team' &&
     isDeptAllowedForEvent(e, user) &&
+    isEventCategoryRegEnabled(e, sysSettings) &&
     !isDeptRegisteredForEvent(e.id, user) &&
     !isEventRegDeadlinePassed(e)
   );
@@ -751,6 +770,9 @@ window.submitTeamRegistration = function(e) {
   const settings = IndepDataEngine.get('SETTINGS') || {};
   if (settings.registrationLocked || settings.systemStatus === 'closed' || settings.deptEventsRegistrationEnabled === false) {
     return IndepUI.toast('Registrations are currently disabled/frozen by Admin.', 'error', 'Registration Locked');
+  }
+  if (!isEventCategoryRegEnabled(ev, settings)) {
+    return IndepUI.toast(`${ev.category} registrations are currently disabled by Admin.`, 'error', 'Registration Disabled');
   }
   const maxEventsAllowed = settings.maxEventsPerStudent || 4;
 
