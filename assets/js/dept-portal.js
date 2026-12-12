@@ -242,7 +242,34 @@ function renderDeptModule(moduleId) {
 // -----------------------------------------------------------------------------
 function isDeptAllowedForEvent(ev, user) {
   if (!ev || !user) return false;
+  if (IndepDataEngine.getPresetLot && IndepDataEngine.getPresetLot(user.departmentId, ev.id) === 'NP') {
+    return false;
+  }
   return !Array.isArray(ev.allowedDepartments) || ev.allowedDepartments.includes(user.departmentId);
+}
+
+function applyPresetLotToInput(inputEl, deptId, eventId, clearIfUnset = false) {
+  if (!inputEl) return;
+  const preset = (IndepDataEngine.getPresetLot && deptId && eventId)
+    ? IndepDataEngine.getPresetLot(deptId, eventId)
+    : null;
+  if (preset && preset !== 'NP') {
+    inputEl.value = preset;
+    inputEl.readOnly = true;
+    inputEl.style.background = '#EFF6FF';
+    inputEl.style.fontWeight = '700';
+    inputEl.style.color = '#1E40AF';
+    inputEl.style.cursor = 'not-allowed';
+    inputEl.title = 'Official Lot Number assigned by Admin (locked)';
+  } else {
+    inputEl.readOnly = false;
+    inputEl.style.background = '';
+    inputEl.style.fontWeight = '';
+    inputEl.style.color = '';
+    inputEl.style.cursor = '';
+    inputEl.title = '';
+    if (clearIfUnset) inputEl.value = '';
+  }
 }
 
 function isEventCategoryRegEnabled(ev, settings) {
@@ -431,6 +458,7 @@ function renderDeptEvents(searchQuery = '') {
         const alreadyReg = isDeptRegisteredForEvent(ev.id, user);
         const dlPassed = isEventRegDeadlinePassed(ev);
         const regDisabled = alreadyReg || dlPassed;
+        const presetLot = IndepDataEngine.getPresetLot ? IndepDataEngine.getPresetLot(user.departmentId, ev.id) : null;
         const btnLabel = alreadyReg
           ? 'Registered'
           : (dlPassed ? 'Deadline Passed' : (ev.participationType === 'Team' ? 'Register Team' : 'Register Solo'));
@@ -441,6 +469,7 @@ function renderDeptEvents(searchQuery = '') {
             <div class="compact-event-badges">
               <span class="status-pill approved">${ev.category}</span>
               <span class="status-pill ${ev.participationType === 'Team' ? 'correction' : 'pending'}">${ev.participationType}</span>
+              ${presetLot && presetLot !== 'NP' ? `<span class="status-pill active" style="background:#1E40AF;color:#FFFFFF;">Lot #${presetLot}</span>` : ''}
             </div>
           </div>
           <div class="compact-event-body">
@@ -535,6 +564,12 @@ function renderIndividualRegForm() {
 
   selectEl.innerHTML = '<option value="">-- Choose Individual Event --</option>' + 
     indivEvents.map(e => `<option value="${e.id}">${e.name} (${e.date} • ${e.venue})</option>`).join('');
+
+  const lotInput = document.getElementById('indivLotNumber');
+  applyPresetLotToInput(lotInput, user.departmentId, selectEl.value, true);
+  selectEl.onchange = function() {
+    applyPresetLotToInput(lotInput, user.departmentId, this.value, true);
+  };
 }
 
 window.submitIndividualRegistration = function(e) {
@@ -545,7 +580,13 @@ window.submitIndividualRegistration = function(e) {
   const rollNumber = document.getElementById('indivRollNumber').value.trim().toUpperCase();
   const year = document.getElementById('indivYear').value;
   const phone = document.getElementById('indivPhone').value.trim();
-  const lotNumber = (document.getElementById('indivLotNumber')?.value.trim() || '').toUpperCase();
+  const presetLot = IndepDataEngine.getPresetLot ? IndepDataEngine.getPresetLot(user.departmentId, eventId) : null;
+  if (presetLot === 'NP') {
+    return IndepUI.toast('Your department is marked Not Participating (NP) for this event.', 'error', 'Not Participating');
+  }
+  const lotNumber = (presetLot && presetLot !== 'NP')
+    ? presetLot
+    : (document.getElementById('indivLotNumber')?.value.trim() || '').toUpperCase();
 
   if (!eventId || !studentName || !rollNumber || !lotNumber) {
     return IndepUI.toast('Please fill in all mandatory fields including Lot Number.', 'error');
@@ -644,8 +685,12 @@ function renderTeamRegForm() {
   selectEl.innerHTML = '<option value="">-- Choose Team Event --</option>' + 
     teamEvents.map(e => `<option value="${e.id}">${e.name} (${e.minParticipants}-${e.maxParticipants} Members • ${e.venue})</option>`).join('');
 
+  const teamLotInput = document.getElementById('teamLotNumber');
+  applyPresetLotToInput(teamLotInput, user.departmentId, selectEl.value, true);
+
   selectEl.onchange = function() {
     const evId = this.value;
+    applyPresetLotToInput(teamLotInput, user.departmentId, evId, true);
     const ev = events.find(e => e.id === evId);
     const limitsBadge = document.getElementById('teamLimitsNotice');
     if (limitsBadge && ev) {
@@ -743,7 +788,13 @@ window.submitTeamRegistration = function(e) {
   const eventId = document.getElementById('teamRegEventSelect').value;
   const teamName = document.getElementById('teamGroupName').value.trim();
   const teamLeaderContact = document.getElementById('teamLeaderContact')?.value.trim() || '';
-  const lotNumber = (document.getElementById('teamLotNumber')?.value.trim() || '').toUpperCase();
+  const presetLot = IndepDataEngine.getPresetLot ? IndepDataEngine.getPresetLot(user.departmentId, eventId) : null;
+  if (presetLot === 'NP') {
+    return IndepUI.toast('Your department is marked Not Participating (NP) for this event.', 'error', 'Not Participating');
+  }
+  const lotNumber = (presetLot && presetLot !== 'NP')
+    ? presetLot
+    : (document.getElementById('teamLotNumber')?.value.trim() || '').toUpperCase();
 
   if (!eventId || !teamName || !teamLeaderContact || !lotNumber) return IndepUI.toast('Event selection, Team Name, Team Leader Contact, and Lot Number are required.', 'error');
   if (!/^\d{10}$/.test(teamLeaderContact)) {
@@ -952,6 +1003,7 @@ window.editDeptRegistration = function(regId) {
       </div>
     `;
     document.body.appendChild(modal);
+    applyPresetLotToInput(document.getElementById('editIndivLot'), user.departmentId, r.eventId, false);
     const close = () => modal.remove();
     modal.querySelector('#closeEditRegModal').onclick = close;
     modal.querySelector('#cancelEditRegModal').onclick = close;
@@ -1058,6 +1110,7 @@ window.editDeptRegistration = function(regId) {
     </div>
   `;
   document.body.appendChild(modal);
+  applyPresetLotToInput(document.getElementById('editTeamLotInput'), user.departmentId, r.eventId, false);
   const close = () => modal.remove();
   modal.querySelector('#closeEditRegModal').onclick = close;
   modal.querySelector('#cancelEditRegModal').onclick = close;
