@@ -1290,6 +1290,10 @@ function renderRegistrationModule(filterList = null) {
   tbody.innerHTML = regs.map(r => {
     const pList = r.participants || (r.members ? r.members : (r.participant ? [r.participant] : []));
     const primaryName = r.teamName || (pList[0] ? pList[0].name : 'Individual');
+    const rollList = pList.map(p => (p.rollNo || p.roll || '').trim()).filter(Boolean);
+    const rollHtml = rollList.length > 0
+      ? `<div style="font-family:monospace;font-size:0.78rem;font-weight:700;color:#1A64F0;margin-top:2px;">${rollList.join(', ')}</div>`
+      : '';
     const statusClass = (r.status === 'Approved' || r.status === 'Registered' ? 'approved' : (r.status === 'Correction Required' ? 'correction' : (r.status === 'Rejected' ? 'rejected' : 'pending')));
 
     return `
@@ -1307,6 +1311,7 @@ function renderRegistrationModule(filterList = null) {
         <td>
           <div><strong>${primaryName}</strong></div>
           <small style="color: #8E9BAE;">${pList.length} Participant(s)</small>
+          ${rollHtml}
         </td>
         <td>
           <span class="status-pill ${statusClass}">${r.status}</span>
@@ -1314,8 +1319,6 @@ function renderRegistrationModule(filterList = null) {
         <td>
           <div class="action-icons-row">
             <button class="btn-icon view" onclick="viewRegDetails('${r.id}')" title="View Details" aria-label="View Details">${IndepIcons.view}</button>
-            ${r.status !== 'Approved' ? `<button class="btn-icon approve" onclick="setRegStatus('${r.id}', 'Approved')" title="Approve Registration" aria-label="Approve">${IndepIcons.approve}</button>` : ''}
-            ${r.status !== 'Rejected' ? `<button class="btn-icon reject" onclick="setRegStatus('${r.id}', 'Rejected')" title="Reject Registration" aria-label="Reject">${IndepIcons.reject}</button>` : ''}
           </div>
         </td>
       </tr>
