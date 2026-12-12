@@ -1513,12 +1513,15 @@ function getFilteredSubmissionsForAdmin() {
 window.exportSubmissionsCSV = function() {
   const subs = getFilteredSubmissionsForAdmin();
   if (subs.length === 0) return IndepUI.toast('No submissions match the current filters.', 'warning');
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [['ID', 'File / Entry', 'Format', 'Size', 'Event', 'Department', 'Version', 'Submitted At', 'Status', 'Remarks'].join(',')];
+  const lines = [['ID', 'File / Entry', 'Format', 'Size', 'Event', 'Department', 'Lot No', 'Version', 'Submitted At', 'Status', 'Remarks'].join(',')];
   subs.forEach(s => {
+    const reg = regs.find(r => r.id === s.registrationId || (r.eventId === s.eventId && r.departmentId === s.departmentId));
+    const lot = (reg && reg.lotNumber) || (IndepDataEngine.getPresetLot ? IndepDataEngine.getPresetLot(s.departmentId, s.eventId) : '') || '';
     lines.push([
       csvEsc(s.id), csvEsc(s.fileName), csvEsc(s.format || s.fileCategory || ''), csvEsc(s.fileSize || ''),
-      csvEsc(s.eventName || s.event), csvEsc(s.departmentName || s.department),
+      csvEsc(s.eventName || s.event), csvEsc(s.departmentName || s.department), csvEsc(lot === 'NP' ? '' : lot),
       csvEsc('v' + (s.versions ? s.versions.length : (s.version || 1))),
       csvEsc(s.submittedAt || s.date || ''), csvEsc(s.status || 'Pending'), csvEsc(s.remarks || '')
     ].join(','));
@@ -2185,15 +2188,19 @@ window.exportSubmissionSummaryCSV = function() {
   if (rows.length === 0) {
     return IndepUI.toast('No rows to export for the current filters.', 'warning');
   }
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const headers = ['Department', 'Code', 'Shift', 'Event', 'Format Slot', 'Registration Status', 'Submission Status', 'File / Entry', 'Review Status', 'Submitted At'];
+  const headers = ['Department', 'Code', 'Shift', 'Event', 'Lot No', 'Format Slot', 'Registration Status', 'Submission Status', 'File / Entry', 'Review Status', 'Submitted At'];
   const lines = [headers.join(',')];
   rows.forEach(r => {
+    const reg = regs.find(rg => (rg.eventId === r.eventId || rg.eventName === r.eventName) && (rg.departmentId === r.deptId || rg.departmentName === r.deptName));
+    const lot = (reg && reg.lotNumber) || (IndepDataEngine.getPresetLot ? IndepDataEngine.getPresetLot(r.deptId, r.eventId) : '') || '';
     lines.push([
       csvEsc(r.deptName),
       csvEsc(r.deptCode),
       csvEsc(r.deptShift),
       csvEsc(r.eventName),
+      csvEsc(lot === 'NP' ? '' : lot),
       csvEsc(r.slot),
       csvEsc(r.regStatus),
       csvEsc(r.isSubmitted ? 'Submitted' : 'Not Submitted'),
@@ -3222,19 +3229,33 @@ function renderReportsModule() {
 }
 
 window.exportFestivalReport = function(format, reportType) {
-  const regs = IndepDataEngine.get('REGISTRATIONS');
-  let content = `INDEP 2026 - ${reportType.toUpperCase()} REPORT\nGenerated At: ${new Date().toLocaleString()}\n\n`;
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
   if (format === 'csv') {
-    content += "RegistrationID,EventName,Department,Type,ParticipantsCount,Status\n";
+    const lines = [['RegistrationID', 'EventName', 'Department', 'LotNo', 'Type', 'ParticipantsCount', 'ParticipantNames', 'RollNumbers', 'Status'].join(',')];
     regs.forEach(r => {
-      const pCount = (r.participants ? r.participants.length : (r.members ? r.members.length : 1));
-      content += `"${r.id}","${r.eventName}","${r.departmentName}","${r.type}",${pCount},"${r.status}"\n`;
+      const pList = r.participants || r.members || (r.participant ? [r.participant] : []);
+      const names = pList.map(p => p.name || '').filter(Boolean).join('; ');
+      const rolls = pList.map(p => p.rollNo || p.roll || '').filter(Boolean).join('; ');
+      const lot = r.lotNumber || (IndepDataEngine.getPresetLot ? IndepDataEngine.getPresetLot(r.departmentId, r.eventId) : '') || '';
+      lines.push([
+        csvEsc(r.id),
+        csvEsc(r.eventName),
+        csvEsc(r.departmentName),
+        csvEsc(lot === 'NP' ? '' : lot),
+        csvEsc(r.type),
+        pList.length,
+        csvEsc(names),
+        csvEsc(rolls),
+        csvEsc(r.status)
+      ].join(','));
     });
-    downloadDataFile(content, `${reportType}_report.csv`, 'text/csv');
+    downloadDataFile(lines.join('\n'), `${reportType}_report.csv`, 'text/csv;charset=utf-8;');
   } else {
+    let content = `INDEP 2026 - ${reportType.toUpperCase()} REPORT\nGenerated At: ${new Date().toLocaleString()}\n\n`;
     regs.forEach((r, idx) => {
-      content += `${idx + 1}. [${r.id}] ${r.eventName} - ${r.departmentName} (${r.type}) -> Status: ${r.status}\n`;
+      content += `${idx + 1}. [${r.id}] ${r.eventName} (Lot: ${r.lotNumber || '—'}) - ${r.departmentName} (${r.type}) -> Status: ${r.status}\n`;
     });
     downloadDataFile(content, `${reportType}_report.txt`, 'text/plain');
   }
