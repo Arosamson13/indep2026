@@ -1190,6 +1190,7 @@ window.printDeptSummarySlip = function() {
     <div class="sub"><strong>Team:</strong> ${user.departmentName} (${dept.username || user.username || ''}) &nbsp;|&nbsp; <strong>President:</strong> ${dept.president || '—'} (${dept.presidentPhone || '—'}) &nbsp;|&nbsp; <strong>Secretary:</strong> ${dept.secretary || '—'} (${dept.secretaryPhone || '—'})</div>
     <table><thead><tr><th>#</th><th>Event</th><th>Lot No</th><th>Participants</th><th>Submission</th><th>Reg Status</th></tr></thead>
     <tbody>${rowsHtml}</tbody></table>
+    <div style="margin-top:16px;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:11px;color:#475569;font-weight:600;">Developed by FrontierWox Tech Private Limited</div>
     <script>window.onload=function(){window.print();};</script>
   </body></html>`);
   w.document.close();
@@ -1262,6 +1263,7 @@ window.viewRegTicket = function(regId) {
         <tbody>${rowsHtml}</tbody>
       </table>
       <p style="font-size:0.8rem;color:#64748B;margin-top:12px;">Keep this slip ready for event desk check-in & QR verification.</p>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #E2ECF8;text-align:center;font-size:0.78rem;color:#64748B;font-weight:600;">Developed by FrontierWox Tech Private Limited</div>
     `
   });
 };

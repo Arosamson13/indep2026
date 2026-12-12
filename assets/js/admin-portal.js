@@ -3634,6 +3634,7 @@ window.printStageCallSheet = function() {
     <div class="sub">${subText} • Generated: ${new Date().toLocaleString()}</div>
     <table><thead><tr><th>Lot No</th><th>Event</th><th>Team / Dept</th><th>Participants</th><th>Accompanists</th><th>Check-In</th><th>Stage Sign</th></tr></thead>
     <tbody>${rowsHtml}</tbody></table>
+    <div style="margin-top:16px;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:11px;color:#475569;font-weight:600;">Developed by FrontierWox Tech Private Limited</div>
     <script>window.onload=function(){window.print();};</script>
   </body></html>`);
   w.document.close();

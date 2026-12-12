@@ -73,7 +73,7 @@
         © 2026 <?= e(COLLEGE_NAME) ?>. All rights reserved.
       </div>
       <div>
-        Designed for INDEP 2026 Cultural Festival • Royal Blue & Glassmorphism Edition
+        Developed by FrontierWox Tech Private Limited
       </div>
     </div>
   </div>
