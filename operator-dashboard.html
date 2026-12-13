@@ -126,6 +126,10 @@
             <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Participant & Team Check-In</h1>
             <p style="color: #5E718D; font-size: 0.95rem;">Automatically populated from registered participants. Verify College ID Card, mark Present, or click again to Undo.</p>
           </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="exportOperatorRosterCSV()">Export CSV</button>
+            <button type="button" class="btn btn-primary" onclick="exportOperatorRosterPDF()">Export PDF</button>
+          </div>
         </div>
 
         <div style="background:#FFFFFF;border:1px solid #E2ECF8;border-radius:16px;padding:14px 18px;margin-bottom:18px;display:flex;gap:12px;flex-wrap:wrap;">
@@ -161,7 +165,10 @@
             <h1 style="font-family: var(--font-display); font-size: 1.85rem; font-weight: 800; color: #0A1C3E;">Attendance History</h1>
             <p style="color: #5E718D; font-size: 0.95rem;">Timestamped check-in log with operator accountability.</p>
           </div>
-          <button class="btn btn-secondary" onclick="exportAttendanceCSV()">Export Attendance CSV</button>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="exportAttendanceCSV()">Export CSV</button>
+            <button type="button" class="btn btn-primary" onclick="exportAttendancePDF()">Export PDF</button>
+          </div>
         </div>
 
         <div class="portal-table-card">
@@ -188,7 +195,7 @@
 
   <script src="assets/js/data-store.js?v=20261212b"></script>
   <script src="assets/js/portal-ui.js?v=20261208a"></script>
-  <script src="assets/js/operator-portal.js?v=20261213a"></script>
+  <script src="assets/js/operator-portal.js?v=20261213b"></script>
   <script>
     async function operatorLogout() {
       const ok = await IndepUI.confirm({ title: 'Logout Confirmation', message: 'Log out of Attendance Operator Portal?', confirmText: 'Logout', danger: true });

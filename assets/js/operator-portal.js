@@ -549,16 +549,131 @@ function renderAttendanceHistory() {
 
 window.exportAttendanceCSV = function() {
   const attendance = IndepDataEngine.get('ATTENDANCE') || [];
-  let csv = 'Timestamp,RegistrationID,Participant,RollNo,Role,Event,Department,Operator\n';
-  attendance.forEach(a => {
-    csv += `"${a.checkedInAt}","${a.registrationId}","${a.participantName}","${a.rollNo}","${a.memberRole}","${a.eventName}","${a.departmentName}","${a.operatorName}"\n`;
+  const assignedEvs = getAssignedEventIds();
+  const myAttendance = attendance.filter(a => assignedEvs.length === 0 || assignedEvs.includes(a.eventId));
+  if (myAttendance.length === 0) return IndepUI.toast('No attendance records to export.', 'warning');
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  let csv = 'Timestamp,RegistrationID,Participant,RollNo,Role,Event,Department,Operator,Remarks\n';
+  myAttendance.forEach(a => {
+    const rem = a.remarkType ? `${a.remarkType}${a.remarkNote ? ': ' + a.remarkNote : ''}` : '';
+    csv += [
+      csvEsc(a.checkedInAt), csvEsc(a.registrationId), csvEsc(a.participantName),
+      csvEsc(a.rollNo), csvEsc(a.memberRole), csvEsc(a.eventName),
+      csvEsc(a.departmentName), csvEsc(a.operatorName), csvEsc(rem)
+    ].join(',') + '\n';
   });
-  const blob = new Blob([csv], { type: 'text/csv' });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'indep2026_attendance_log.csv';
+  a.download = `indep2026_attendance_log_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   IndepUI.toast('Attendance history exported as CSV.', 'success');
+};
+
+window.exportAttendancePDF = function() {
+  const attendance = IndepDataEngine.get('ATTENDANCE') || [];
+  const assignedEvs = getAssignedEventIds();
+  const myAttendance = attendance.filter(a => assignedEvs.length === 0 || assignedEvs.includes(a.eventId));
+  if (myAttendance.length === 0) return IndepUI.toast('No attendance records to export.', 'warning');
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const rowsHtml = myAttendance.map((a, idx) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td>${esc(a.checkedInAt)}</td>
+      <td>${esc(a.registrationId)}</td>
+      <td><strong>${esc(a.participantName)}</strong><br><small>${esc(a.rollNo)} • ${esc(a.memberRole)}</small></td>
+      <td>${esc(a.eventName)}<br><small>${esc(a.departmentName)}</small></td>
+      <td>${esc(a.operatorName)}</td>
+      <td>Present</td>
+    </tr>`).join('');
+  const w = window.open('', '_blank', 'width=980,height=720');
+  if (!w) return IndepUI.toast('Please allow pop-ups to export PDF.', 'warning');
+  w.document.write(`<!DOCTYPE html><html><head><title>INDEP 2026 Attendance History</title>
+    <style>body{font-family:Arial,sans-serif;color:#0F172A;padding:20px;font-size:12px;}h1{font-size:18px;margin:0 0 4px;}.sub{color:#475569;margin-bottom:14px;font-size:12px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #CBD5E1;padding:6px 8px;text-align:left;vertical-align:top;}th{background:#0A1C3E;color:#fff;font-size:11px;}tr:nth-child(even) td{background:#F8FAFC;}@media print{body{padding:0;}}</style>
+    </head><body>
+    <h1>INDEP 2026 — Attendance History Report</h1>
+    <div class="sub">Generated: ${new Date().toLocaleString()} • Total Present: ${myAttendance.length}</div>
+    <table><thead><tr><th>#</th><th>Timestamp</th><th>Reg ID</th><th>Participant &amp; Roll No</th><th>Event &amp; Department</th><th>Operator</th><th>Status</th></tr></thead>
+    <tbody>${rowsHtml}</tbody></table>
+    <div style="margin-top:16px;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:11px;color:#475569;font-weight:600;">Developed by FrontierWox Tech Private Limited</div>
+    <script>window.onload=function(){window.print();};</script></body></html>`);
+  w.document.close();
+};
+
+function getFilteredOperatorRosterWithStatus() {
+  const regs = getAssignedRegistrations();
+  const roster = flattenCheckinRoster(regs);
+  const attendance = IndepDataEngine.get('ATTENDANCE') || [];
+  const evFilter = document.getElementById('opEventFilter')?.value || 'all';
+  const query = (document.getElementById('opSearchInput')?.value || '').toLowerCase();
+  const filtered = roster.filter(item => {
+    const matchEv = evFilter === 'all' || item.eventId === evFilter;
+    const matchQ = !query || item.participantName.toLowerCase().includes(query) || item.rollNo.toLowerCase().includes(query) || item.registrationId.toLowerCase().includes(query) || item.departmentName.toLowerCase().includes(query);
+    return matchEv && matchQ;
+  });
+  return filtered.map(item => {
+    const checked = attendance.find(a =>
+      a.registrationId === item.registrationId &&
+      a.eventId === item.eventId &&
+      a.rollNo.toUpperCase() === item.rollNo.toUpperCase() &&
+      a.participantName === item.participantName
+    );
+    const regObj = regs.find(r => r.id === item.registrationId) || {};
+    return { ...item, lotNumber: regObj.lotNumber || '', checked: checked || null };
+  });
+}
+
+window.exportOperatorRosterCSV = function() {
+  const rows = getFilteredOperatorRosterWithStatus();
+  if (rows.length === 0) return IndepUI.toast('No participants match the current filter.', 'warning');
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['Reg ID', 'Event', 'Lot No', 'Department', 'Participant Name', 'Roll No', 'Role', 'Attendance Status', 'Checked-In At', 'Remarks'].join(',')];
+  rows.forEach(r => {
+    const rem = r.operatorRemark ? `${r.operatorRemark.type}${r.operatorRemark.note ? ': ' + r.operatorRemark.note : ''}` : '';
+    lines.push([
+      csvEsc(r.registrationId), csvEsc(r.eventName), csvEsc(r.lotNumber), csvEsc(r.departmentName),
+      csvEsc(r.participantName), csvEsc(r.rollNo), csvEsc(r.memberRole),
+      csvEsc(r.checked ? 'Present' : 'Not Checked In'),
+      csvEsc(r.checked ? r.checked.checkedInAt : ''),
+      csvEsc(rem)
+    ].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `indep2026_operator_roster_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  IndepUI.toast(`Exported ${rows.length} participant(s) to CSV.`, 'success');
+};
+
+window.exportOperatorRosterPDF = function() {
+  const rows = getFilteredOperatorRosterWithStatus();
+  if (rows.length === 0) return IndepUI.toast('No participants match the current filter.', 'warning');
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const rowsHtml = rows.map((r, idx) => {
+    const rem = r.operatorRemark ? `${r.operatorRemark.type}${r.operatorRemark.note ? ': ' + r.operatorRemark.note : ''}` : '—';
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td>${esc(r.registrationId)}</td>
+      <td><strong>${esc(r.eventName)}</strong>${r.lotNumber ? `<br><small>Lot: ${esc(r.lotNumber)}</small>` : ''}</td>
+      <td>${esc(r.departmentName)}</td>
+      <td><strong>${esc(r.participantName)}</strong><br><small>${esc(r.rollNo)} • ${esc(r.memberRole)}</small></td>
+      <td>${r.checked ? `Present (${esc(r.checked.checkedInAt)})` : 'Not Checked In'}</td>
+      <td>${esc(rem)}</td>
+    </tr>`;
+  }).join('');
+  const w = window.open('', '_blank', 'width=1000,height=720');
+  if (!w) return IndepUI.toast('Please allow pop-ups to export PDF.', 'warning');
+  w.document.write(`<!DOCTYPE html><html><head><title>INDEP 2026 Participant Check-In Sheet</title>
+    <style>body{font-family:Arial,sans-serif;color:#0F172A;padding:20px;font-size:12px;}h1{font-size:18px;margin:0 0 4px;}.sub{color:#475569;margin-bottom:14px;font-size:12px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #CBD5E1;padding:6px 8px;text-align:left;vertical-align:top;}th{background:#0A1C3E;color:#fff;font-size:11px;}tr:nth-child(even) td{background:#F8FAFC;}@media print{body{padding:0;}}</style>
+    </head><body>
+    <h1>INDEP 2026 — Participant Check-In &amp; Attendance Sheet</h1>
+    <div class="sub">Generated: ${new Date().toLocaleString()} • Total Listed: ${rows.length} • Present: ${rows.filter(r => r.checked).length}</div>
+    <table><thead><tr><th>#</th><th>Reg ID</th><th>Event &amp; Lot</th><th>Department</th><th>Participant &amp; Roll No</th><th>Attendance</th><th>Remarks</th></tr></thead>
+    <tbody>${rowsHtml}</tbody></table>
+    <div style="margin-top:16px;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:11px;color:#475569;font-weight:600;">Developed by FrontierWox Tech Private Limited</div>
+    <script>window.onload=function(){window.print();};</script></body></html>`);
+  w.document.close();
 };
 
 window.addEventListener('indep:db-synced', () => {
