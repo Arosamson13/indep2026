@@ -71,7 +71,8 @@ function flattenCheckinRoster(regs) {
         regStatus: r.status,
         participantName: m.name,
         rollNo: (m.roll || m.rollNo || 'N/A').toUpperCase(),
-        memberRole: m.role || (r.type === 'Individual' ? 'Solo Participant' : 'Team Member')
+        memberRole: m.role || (r.type === 'Individual' ? 'Solo Participant' : 'Team Member'),
+        operatorRemark: m.operatorRemark || null
       });
     });
 
@@ -86,7 +87,8 @@ function flattenCheckinRoster(regs) {
         regStatus: r.status,
         participantName: acc.name,
         rollNo: (acc.roll || acc.rollNo || 'ACCOMP').toUpperCase(),
-        memberRole: `Accompanist (${acc.instrument || 'Crew'})`
+        memberRole: `Accompanist (${acc.instrument || 'Crew'})`,
+        operatorRemark: acc.operatorRemark || null
       });
     });
   });
@@ -203,8 +205,12 @@ function renderCheckinRoster() {
           <small style="color:#8E9BAE;">${item.regType}${item.teamName ? ` • ${item.teamName}` : ''}</small>
         </td>
         <td>
-          <div style="font-weight:700;color:#0A1C3E;">${item.participantName}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:700;color:#0A1C3E;">${item.participantName}</span>
+            <button type="button" class="btn btn-sm btn-outline" style="padding:2px 8px;font-size:0.72rem;font-weight:700;" onclick="openOperatorRemarkModal('${item.registrationId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}', '${item.memberRole.replace(/'/g, "\\'")}')">Remarks</button>
+          </div>
           <small style="font-family:monospace;color:#475569;">Roll: ${item.rollNo}</small>
+          ${item.operatorRemark ? `<div style="margin-top:3px;"><span class="status-pill correction" style="font-size:0.7rem;padding:2px 7px;">${item.operatorRemark.type}${item.operatorRemark.note ? `: ${item.operatorRemark.note}` : ''}</span></div>` : ''}
         </td>
         <td>
           <span class="status-pill ${item.memberRole.includes('Accompanist') ? 'pending' : (item.memberRole.includes('Leader') ? 'approved' : 'correction')}">${item.memberRole}</span>
@@ -298,6 +304,173 @@ window.toggleParticipantAttendance = function(regId, eventId, rollNo, participan
   renderOperatorDashboard();
   renderAttendanceHistory();
   IndepUI.toast(`${participantName} (${rollNo}) marked PRESENT! Click again to undo if needed.`, 'success', 'Check-In Recorded');
+};
+
+window.openOperatorRemarkModal = function(regId, rollNo, participantName, memberRole) {
+  const user = IndepDataEngine.getCurrentUser();
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+  const reg = regs.find(r => r.id === regId);
+  if (!reg) return;
+
+  const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const modal = document.createElement('div');
+  modal.className = 'portal-modal-backdrop active';
+  modal.style.zIndex = '9999';
+  modal.innerHTML = `
+    <div class="portal-modal-box" style="max-width:520px;">
+      <div class="portal-modal-header">
+        <div class="portal-modal-title">Participant Remarks — ${escHtml(reg.eventName)}</div>
+        <button type="button" class="portal-modal-close" id="closeOpRemarkModal">&times;</button>
+      </div>
+      <div class="portal-modal-body">
+        <div style="background:#F8FAFD;border:1px solid #E2ECF8;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:0.84rem;">
+          <div><strong>Current Participant:</strong> ${escHtml(participantName)} (${escHtml(rollNo)})</div>
+          <div><strong>Department:</strong> ${escHtml(reg.departmentName)} &nbsp;•&nbsp; <strong>Role:</strong> ${escHtml(memberRole)}</div>
+        </div>
+        <form id="opRemarkForm">
+          <div class="form-group-block" style="margin-bottom:12px;">
+            <label class="form-label-bold">Remark Type *</label>
+            <select id="opRemarkType" class="form-input-text" required>
+              <option value="Name correction">Name correction</option>
+              <option value="Participant change">Participant change</option>
+            </select>
+          </div>
+          <div id="opNameCorrectionFields">
+            <div class="form-group-block" style="margin-bottom:12px;">
+              <label class="form-label-bold">Corrected Name *</label>
+              <input type="text" id="opRemarkCorrectedName" class="form-input-text" value="${escHtml(participantName)}" required>
+            </div>
+          </div>
+          <div id="opParticipantChangeFields" style="display:none;">
+            <div class="form-group-block" style="margin-bottom:12px;">
+              <label class="form-label-bold">New Participant Name *</label>
+              <input type="text" id="opRemarkNewName" class="form-input-text">
+            </div>
+            <div class="form-group-block" style="margin-bottom:12px;">
+              <label class="form-label-bold">New Register / Roll No *</label>
+              <input type="text" id="opRemarkNewRoll" class="form-input-text" style="text-transform:uppercase;" oninput="this.value=this.value.toUpperCase()">
+            </div>
+          </div>
+          <div class="form-group-block" style="margin-bottom:16px;">
+            <label class="form-label-bold">Mention / Remarks Note</label>
+            <textarea id="opRemarkNote" class="form-input-text" rows="2"></textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button type="button" class="btn btn-secondary" id="cancelOpRemarkModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Remark &amp; Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const typeSel = modal.querySelector('#opRemarkType');
+  const ncBox = modal.querySelector('#opNameCorrectionFields');
+  const pcBox = modal.querySelector('#opParticipantChangeFields');
+  const ncName = modal.querySelector('#opRemarkCorrectedName');
+  const pcName = modal.querySelector('#opRemarkNewName');
+  const pcRoll = modal.querySelector('#opRemarkNewRoll');
+
+  const syncMode = () => {
+    const isChange = typeSel.value === 'Participant change';
+    ncBox.style.display = isChange ? 'none' : 'block';
+    pcBox.style.display = isChange ? 'block' : 'none';
+    ncName.required = !isChange;
+    pcName.required = isChange;
+    pcRoll.required = isChange;
+  };
+  typeSel.onchange = syncMode;
+  syncMode();
+
+  const close = () => modal.remove();
+  modal.querySelector('#closeOpRemarkModal').onclick = close;
+  modal.querySelector('#cancelOpRemarkModal').onclick = close;
+
+  modal.querySelector('#opRemarkForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const remarkType = typeSel.value;
+    const note = modal.querySelector('#opRemarkNote').value.trim();
+    const newName = (remarkType === 'Participant change' ? pcName.value : ncName.value).trim();
+    const newRoll = (remarkType === 'Participant change' ? pcRoll.value : rollNo).trim().toUpperCase();
+
+    if (!newName || !newRoll) {
+      return IndepUI.toast('Please enter the required participant details.', 'warning');
+    }
+
+    const latestRegs = IndepDataEngine.get('REGISTRATIONS') || [];
+    const targetReg = latestRegs.find(r => r.id === regId);
+    if (!targetReg) return close();
+
+    const remarkObj = {
+      type: remarkType,
+      originalName: participantName,
+      originalRoll: rollNo,
+      updatedName: newName,
+      updatedRoll: newRoll,
+      note,
+      updatedBy: user.name || user.username || 'Operator',
+      updatedAt: new Date().toLocaleString()
+    };
+
+    const matchMember = (m) => m && String(m.name || '') === participantName && String(m.rollNo || m.roll || 'N/A').toUpperCase() === rollNo.toUpperCase();
+    let updated = false;
+    if (targetReg.type === 'Individual' && targetReg.participant && matchMember(targetReg.participant)) {
+      targetReg.participant.name = newName;
+      targetReg.participant.rollNo = newRoll;
+      targetReg.participant.operatorRemark = remarkObj;
+      updated = true;
+    }
+    ['members', 'participants', 'accompanists'].forEach(listKey => {
+      if (Array.isArray(targetReg[listKey])) {
+        targetReg[listKey].forEach(m => {
+          if (matchMember(m)) {
+            m.name = newName;
+            if (m.rollNo !== undefined || m.roll === undefined) m.rollNo = newRoll;
+            if (m.roll !== undefined) m.roll = newRoll;
+            m.operatorRemark = remarkObj;
+            updated = true;
+          }
+        });
+      }
+    });
+
+    if (!updated) {
+      return IndepUI.toast('Could not locate participant record in registration.', 'error');
+    }
+
+    targetReg.operatorRemarks = Array.isArray(targetReg.operatorRemarks) ? targetReg.operatorRemarks : [];
+    targetReg.operatorRemarks.unshift(remarkObj);
+    await IndepDataEngine.upsertItem('REGISTRATIONS', targetReg);
+
+    const attd = IndepDataEngine.get('ATTENDANCE') || [];
+    let attChanged = false;
+    attd.forEach(a => {
+      if (a.registrationId === regId && a.eventId === targetReg.eventId && String(a.rollNo || '').toUpperCase() === rollNo.toUpperCase() && a.participantName === participantName) {
+        a.participantName = newName;
+        a.rollNo = newRoll;
+        a.remarkType = remarkType;
+        a.remarkNote = note;
+        attChanged = true;
+      }
+    });
+    if (attChanged) {
+      IndepDataEngine.set('ATTENDANCE', attd);
+    }
+
+    IndepDataEngine.logActivity(
+      `Operator ${user.name} recorded ${remarkType} in ${targetReg.eventName}: ${participantName} (${rollNo}) -> ${newName} (${newRoll})${note ? ` [${note}]` : ''}`,
+      'attendance',
+      user.name,
+      'operator'
+    );
+
+    close();
+    renderCheckinRoster();
+    renderOperatorDashboard();
+    renderAttendanceHistory();
+    IndepUI.toast(`${remarkType} saved for ${targetReg.eventName}!`, 'success');
+  };
 };
 
 window.verifyParticipantDetails = function(regId, rollNo, participantName = '') {
