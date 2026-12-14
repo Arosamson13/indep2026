@@ -59,6 +59,8 @@ function getAssignedRegistrations() {
 function flattenCheckinRoster(regs) {
   const rows = [];
   regs.forEach(r => {
+    const presetLot = (IndepDataEngine.getPresetLot && r.departmentId && r.eventId) ? IndepDataEngine.getPresetLot(r.departmentId, r.eventId) : '';
+    const lotNumber = r.lotNumber || (presetLot && presetLot !== 'NP' ? presetLot : '');
     const members = r.participants || r.members || (r.participant ? [r.participant] : []);
     members.forEach(m => {
       rows.push({
@@ -68,6 +70,7 @@ function flattenCheckinRoster(regs) {
         departmentName: r.departmentName,
         regType: r.type,
         teamName: r.teamName || '',
+        lotNumber,
         regStatus: r.status,
         participantName: m.name,
         rollNo: (m.roll || m.rollNo || 'N/A').toUpperCase(),
@@ -84,6 +87,7 @@ function flattenCheckinRoster(regs) {
         departmentName: r.departmentName,
         regType: r.type,
         teamName: r.teamName || '',
+        lotNumber,
         regStatus: r.status,
         participantName: acc.name,
         rollNo: (acc.roll || acc.rollNo || 'ACCOMP').toUpperCase(),
@@ -181,12 +185,13 @@ function renderCheckinRoster() {
       item.participantName.toLowerCase().includes(query) ||
       item.rollNo.toLowerCase().includes(query) ||
       item.registrationId.toLowerCase().includes(query) ||
+      (item.lotNumber || '').toLowerCase().includes(query) ||
       item.departmentName.toLowerCase().includes(query);
     return matchEv && matchQ;
   });
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#8E9BAE;">No participants match your search in assigned events.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:#8E9BAE;">No participants match your search in assigned events.</td></tr>`;
     return;
   }
 
@@ -203,6 +208,9 @@ function renderCheckinRoster() {
         <td>
           <div style="font-family:monospace;font-weight:700;color:#1A64F0;">${item.registrationId}</div>
           <small style="color:#8E9BAE;">${item.regType}${item.teamName ? ` • ${item.teamName}` : ''}</small>
+        </td>
+        <td style="white-space:nowrap;">
+          <span class="status-pill correction" style="font-weight:800;">${item.lotNumber ? item.lotNumber : '—'}</span>
         </td>
         <td>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -549,15 +557,18 @@ function renderAttendanceHistory() {
 
 window.exportAttendanceCSV = function() {
   const attendance = IndepDataEngine.get('ATTENDANCE') || [];
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const assignedEvs = getAssignedEventIds();
   const myAttendance = attendance.filter(a => assignedEvs.length === 0 || assignedEvs.includes(a.eventId));
   if (myAttendance.length === 0) return IndepUI.toast('No attendance records to export.', 'warning');
   const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  let csv = 'Timestamp,RegistrationID,Participant,RollNo,Role,Event,Department,Operator,Remarks\n';
+  let csv = 'Timestamp,RegistrationID,LotNo,Participant,RollNo,Role,Event,Department,Operator,Remarks\n';
   myAttendance.forEach(a => {
+    const regObj = regs.find(r => r.id === a.registrationId) || {};
+    const lot = regObj.lotNumber || (IndepDataEngine.getPresetLot && regObj.departmentId ? (IndepDataEngine.getPresetLot(regObj.departmentId, a.eventId) || '') : '');
     const rem = a.remarkType ? `${a.remarkType}${a.remarkNote ? ': ' + a.remarkNote : ''}` : '';
     csv += [
-      csvEsc(a.checkedInAt), csvEsc(a.registrationId), csvEsc(a.participantName),
+      csvEsc(a.checkedInAt), csvEsc(a.registrationId), csvEsc(lot === 'NP' ? '' : lot), csvEsc(a.participantName),
       csvEsc(a.rollNo), csvEsc(a.memberRole), csvEsc(a.eventName),
       csvEsc(a.departmentName), csvEsc(a.operatorName), csvEsc(rem)
     ].join(',') + '\n';
@@ -572,20 +583,26 @@ window.exportAttendanceCSV = function() {
 
 window.exportAttendancePDF = function() {
   const attendance = IndepDataEngine.get('ATTENDANCE') || [];
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const assignedEvs = getAssignedEventIds();
   const myAttendance = attendance.filter(a => assignedEvs.length === 0 || assignedEvs.includes(a.eventId));
   if (myAttendance.length === 0) return IndepUI.toast('No attendance records to export.', 'warning');
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const rowsHtml = myAttendance.map((a, idx) => `
+  const rowsHtml = myAttendance.map((a, idx) => {
+    const regObj = regs.find(r => r.id === a.registrationId) || {};
+    const lot = regObj.lotNumber || (IndepDataEngine.getPresetLot && regObj.departmentId ? (IndepDataEngine.getPresetLot(regObj.departmentId, a.eventId) || '') : '');
+    return `
     <tr>
       <td>${idx + 1}</td>
       <td>${esc(a.checkedInAt)}</td>
       <td>${esc(a.registrationId)}</td>
+      <td style="font-weight:700;">${esc(lot && lot !== 'NP' ? lot : '—')}</td>
       <td><strong>${esc(a.participantName)}</strong><br><small>${esc(a.rollNo)} • ${esc(a.memberRole)}</small></td>
       <td>${esc(a.eventName)}<br><small>${esc(a.departmentName)}</small></td>
       <td>${esc(a.operatorName)}</td>
       <td>Present</td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
   const w = window.open('', '_blank', 'width=980,height=720');
   if (!w) return IndepUI.toast('Please allow pop-ups to export PDF.', 'warning');
   w.document.write(`<!DOCTYPE html><html><head><title>INDEP 2026 Attendance History</title>
@@ -593,7 +610,7 @@ window.exportAttendancePDF = function() {
     </head><body>
     <h1>INDEP 2026 — Attendance History Report</h1>
     <div class="sub">Generated: ${new Date().toLocaleString()} • Total Present: ${myAttendance.length}</div>
-    <table><thead><tr><th>#</th><th>Timestamp</th><th>Reg ID</th><th>Participant &amp; Roll No</th><th>Event &amp; Department</th><th>Operator</th><th>Status</th></tr></thead>
+    <table><thead><tr><th>#</th><th>Timestamp</th><th>Reg ID</th><th>Lot No</th><th>Participant &amp; Roll No</th><th>Event &amp; Department</th><th>Operator</th><th>Status</th></tr></thead>
     <tbody>${rowsHtml}</tbody></table>
     <div style="margin-top:16px;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:11px;color:#475569;font-weight:600;">Developed by FrontierWox Tech Private Limited</div>
     <script>window.onload=function(){window.print();};</script></body></html>`);
@@ -655,7 +672,8 @@ window.exportOperatorRosterPDF = function() {
     return `<tr>
       <td>${idx + 1}</td>
       <td>${esc(r.registrationId)}</td>
-      <td><strong>${esc(r.eventName)}</strong>${r.lotNumber ? `<br><small>Lot: ${esc(r.lotNumber)}</small>` : ''}</td>
+      <td style="font-weight:700;">${esc(r.lotNumber || '—')}</td>
+      <td><strong>${esc(r.eventName)}</strong></td>
       <td>${esc(r.departmentName)}</td>
       <td><strong>${esc(r.participantName)}</strong><br><small>${esc(r.rollNo)} • ${esc(r.memberRole)}</small></td>
       <td>${r.checked ? `Present (${esc(r.checked.checkedInAt)})` : 'Not Checked In'}</td>
@@ -669,7 +687,7 @@ window.exportOperatorRosterPDF = function() {
     </head><body>
     <h1>INDEP 2026 — Participant Check-In &amp; Attendance Sheet</h1>
     <div class="sub">Generated: ${new Date().toLocaleString()} • Total Listed: ${rows.length} • Present: ${rows.filter(r => r.checked).length}</div>
-    <table><thead><tr><th>#</th><th>Reg ID</th><th>Event &amp; Lot</th><th>Department</th><th>Participant &amp; Roll No</th><th>Attendance</th><th>Remarks</th></tr></thead>
+    <table><thead><tr><th>#</th><th>Reg ID</th><th>Lot No</th><th>Event</th><th>Department</th><th>Participant &amp; Roll No</th><th>Attendance</th><th>Remarks</th></tr></thead>
     <tbody>${rowsHtml}</tbody></table>
     <div style="margin-top:16px;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:11px;color:#475569;font-weight:600;">Developed by FrontierWox Tech Private Limited</div>
     <script>window.onload=function(){window.print();};</script></body></html>`);
