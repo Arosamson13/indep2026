@@ -56,6 +56,22 @@ function getAssignedRegistrations() {
   return regs.filter(r => assignedEvs.length === 0 || assignedEvs.includes(r.eventId));
 }
 
+function parseLotSortValue(lotStr) {
+  const s = String(lotStr || '').trim();
+  if (!s) return { num: Number.MAX_SAFE_INTEGER, raw: '' };
+  const m = s.match(/(\d+)/);
+  if (m) return { num: parseInt(m[1], 10), raw: s };
+  return { num: Number.MAX_SAFE_INTEGER - 1, raw: s };
+}
+
+function compareByLotNumber(a, b) {
+  const la = parseLotSortValue(a.lotNumber);
+  const lb = parseLotSortValue(b.lotNumber);
+  if (la.num !== lb.num) return la.num - lb.num;
+  if (la.raw !== lb.raw) return la.raw.localeCompare(lb.raw);
+  return String(a.eventName || '').localeCompare(String(b.eventName || ''));
+}
+
 function flattenCheckinRoster(regs) {
   const rows = [];
   regs.forEach(r => {
@@ -188,7 +204,7 @@ function renderCheckinRoster() {
       (item.lotNumber || '').toLowerCase().includes(query) ||
       item.departmentName.toLowerCase().includes(query);
     return matchEv && matchQ;
-  });
+  }).sort(compareByLotNumber);
 
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:#8E9BAE;">No participants match your search in assigned events.</td></tr>`;
@@ -625,7 +641,7 @@ function getFilteredOperatorRosterWithStatus() {
   const query = (document.getElementById('opSearchInput')?.value || '').toLowerCase();
   const filtered = roster.filter(item => {
     const matchEv = evFilter === 'all' || item.eventId === evFilter;
-    const matchQ = !query || item.participantName.toLowerCase().includes(query) || item.rollNo.toLowerCase().includes(query) || item.registrationId.toLowerCase().includes(query) || item.departmentName.toLowerCase().includes(query);
+    const matchQ = !query || item.participantName.toLowerCase().includes(query) || item.rollNo.toLowerCase().includes(query) || item.registrationId.toLowerCase().includes(query) || (item.lotNumber || '').toLowerCase().includes(query) || item.departmentName.toLowerCase().includes(query);
     return matchEv && matchQ;
   });
   return filtered.map(item => {
@@ -636,8 +652,8 @@ function getFilteredOperatorRosterWithStatus() {
       a.participantName === item.participantName
     );
     const regObj = regs.find(r => r.id === item.registrationId) || {};
-    return { ...item, lotNumber: regObj.lotNumber || '', checked: checked || null };
-  });
+    return { ...item, lotNumber: item.lotNumber || regObj.lotNumber || '', checked: checked || null };
+  }).sort(compareByLotNumber);
 }
 
 window.exportOperatorRosterCSV = function() {
