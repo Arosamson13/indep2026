@@ -127,8 +127,9 @@
             <p style="color: #5E718D; font-size: 0.95rem;">Automatically populated from registered participants. Verify College ID Card, mark Present, or click again to Undo.</p>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="openSpotRegistrationModal()">+ Add Spot Participant</button>
             <button type="button" class="btn btn-secondary" onclick="exportOperatorRosterCSV()">Export CSV</button>
-            <button type="button" class="btn btn-primary" onclick="exportOperatorRosterPDF()">Export PDF</button>
+            <button type="button" class="btn btn-secondary" onclick="exportOperatorRosterPDF()">Export PDF</button>
           </div>
         </div>
 
@@ -196,7 +197,7 @@
 
   <script src="assets/js/data-store.js?v=20261212b"></script>
   <script src="assets/js/portal-ui.js?v=20261208a"></script>
-  <script src="assets/js/operator-portal.js?v=20261214c"></script>
+  <script src="assets/js/operator-portal.js?v=20261214e"></script>
   <script>
     async function operatorLogout() {
       const ok = await IndepUI.confirm({ title: 'Logout Confirmation', message: 'Log out of Attendance Operator Portal?', confirmText: 'Logout', danger: true });

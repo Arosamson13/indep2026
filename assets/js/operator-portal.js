@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function getAssignedEventIds() {
   const user = IndepDataEngine.getCurrentUser();
-  return user.assignedEvents || [];
+  return (user && Array.isArray(user.assignedEvents)) ? user.assignedEvents : [];
 }
 
 function getAssignedRegistrations() {
@@ -275,7 +275,7 @@ function renderCheckinRoster() {
 }
 
 window.markParticipantStatus = function(regId, eventId, rollNo, participantName, memberRole, targetStatus = 'Present') {
-  const user = IndepDataEngine.getCurrentUser();
+  const user = IndepDataEngine.getCurrentUser() || { name: 'Operator', username: 'operator' };
   let attendance = IndepDataEngine.get('ATTENDANCE') || [];
 
   const existingIdx = attendance.findIndex(a =>
@@ -350,8 +350,192 @@ window.toggleParticipantAttendance = function(regId, eventId, rollNo, participan
   return window.markParticipantStatus(regId, eventId, rollNo, participantName, memberRole, 'Present');
 };
 
+window.openSpotRegistrationModal = function() {
+  const user = IndepDataEngine.getCurrentUser() || { name: 'Operator', username: 'operator' };
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const depts = (IndepDataEngine.get('DEPARTMENTS') || []).filter(d => (d.status || 'active') === 'active');
+  const assignedEvs = getAssignedEventIds();
+  const availEvents = events.filter(e => assignedEvs.length === 0 || assignedEvs.includes(e.id));
+
+  if (availEvents.length === 0) {
+    return IndepUI.toast('No assigned events available for spot registration.', 'warning');
+  }
+
+  const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const preselectedEv = document.getElementById('opEventFilter')?.value;
+  const modal = document.createElement('div');
+  modal.className = 'portal-modal-backdrop active';
+  modal.style.zIndex = '9999';
+  modal.innerHTML = `
+    <div class="portal-modal-box" style="max-width:540px;">
+      <div class="portal-modal-header">
+        <div class="portal-modal-title">Spot Add Participant (Manual Entry)</div>
+        <button type="button" class="portal-modal-close" id="closeOpSpotModal">&times;</button>
+      </div>
+      <div class="portal-modal-body">
+        <form id="opSpotForm">
+          <div class="form-group-block" style="margin-bottom:12px;">
+            <label class="form-label-bold">Event *</label>
+            <select id="opSpotEvent" class="form-input-text" required>
+              ${availEvents.map(e => `<option value="${escHtml(e.id)}" ${preselectedEv === e.id ? 'selected' : ''}>${escHtml(e.name)} (${escHtml(e.participationType || 'Individual')})</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group-block" style="margin-bottom:12px;">
+            <label class="form-label-bold">Department *</label>
+            <select id="opSpotDept" class="form-input-text" required>
+              <option value="">-- Select Department --</option>
+              ${depts.map(d => `<option value="${escHtml(d.id)}">${escHtml(d.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-row-2" style="margin-bottom:12px;">
+            <div>
+              <label class="form-label-bold">Lot Number *</label>
+              <input type="text" id="opSpotLot" class="form-input-text" required style="text-transform:uppercase;" oninput="this.value=this.value.toUpperCase()">
+            </div>
+            <div>
+              <label class="form-label-bold">Role *</label>
+              <select id="opSpotRole" class="form-input-text" required>
+                <option value="Solo Participant">Solo Participant</option>
+                <option value="Team Member">Team Member</option>
+                <option value="Leader">Leader</option>
+                <option value="Accompanist">Accompanist</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row-2" style="margin-bottom:12px;">
+            <div>
+              <label class="form-label-bold">Participant Full Name *</label>
+              <input type="text" id="opSpotName" class="form-input-text" required>
+            </div>
+            <div>
+              <label class="form-label-bold">Register / Roll No *</label>
+              <input type="text" id="opSpotRoll" class="form-input-text" required style="text-transform:uppercase;" oninput="this.value=this.value.toUpperCase()">
+            </div>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:0.86rem;cursor:pointer;margin-bottom:16px;">
+            <input type="checkbox" id="opSpotMarkPresent" checked> Mark as Present immediately
+          </label>
+          <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button type="button" class="btn btn-secondary" id="cancelOpSpotModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Add Participant</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const evSel = modal.querySelector('#opSpotEvent');
+  const deptSel = modal.querySelector('#opSpotDept');
+  const lotInp = modal.querySelector('#opSpotLot');
+  const roleSel = modal.querySelector('#opSpotRole');
+
+  const syncPresetLotAndRole = () => {
+    const ev = availEvents.find(e => e.id === evSel.value);
+    if (ev) {
+      roleSel.value = ev.participationType === 'Team' ? 'Team Member' : 'Solo Participant';
+    }
+    if (deptSel.value && evSel.value && IndepDataEngine.getPresetLot) {
+      const preset = IndepDataEngine.getPresetLot(deptSel.value, evSel.value);
+      if (preset && preset !== 'NP') {
+        lotInp.value = preset;
+      }
+    }
+  };
+  evSel.onchange = syncPresetLotAndRole;
+  deptSel.onchange = syncPresetLotAndRole;
+  syncPresetLotAndRole();
+
+  const close = () => modal.remove();
+  modal.querySelector('#closeOpSpotModal').onclick = close;
+  modal.querySelector('#cancelOpSpotModal').onclick = close;
+
+  modal.querySelector('#opSpotForm').onsubmit = async (evObj) => {
+    evObj.preventDefault();
+    const eventId = evSel.value;
+    const deptId = deptSel.value;
+    const lotNumber = lotInp.value.trim().toUpperCase();
+    const role = roleSel.value;
+    const name = modal.querySelector('#opSpotName').value.trim();
+    const rollNo = modal.querySelector('#opSpotRoll').value.trim().toUpperCase();
+    const markPresent = Boolean(modal.querySelector('#opSpotMarkPresent').checked);
+
+    if (!eventId || !deptId || !lotNumber || !name || !rollNo) {
+      return IndepUI.toast('Please fill in all required fields.', 'warning');
+    }
+
+    const ev = availEvents.find(e => e.id === eventId);
+    const dept = depts.find(d => d.id === deptId);
+    if (!ev || !dept) return;
+
+    const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+    let targetReg = regs.find(r => r.eventId === eventId && (r.departmentId === deptId || r.departmentName === dept.name));
+
+    if (targetReg) {
+      if (role === 'Accompanist') {
+        targetReg.accompanists = Array.isArray(targetReg.accompanists) ? targetReg.accompanists : [];
+        targetReg.accompanists.push({ name, rollNo, instrument: 'Spot Entry', spotAdded: true });
+      } else if (targetReg.type === 'Team') {
+        targetReg.members = Array.isArray(targetReg.members) ? targetReg.members : [];
+        targetReg.members.push({ name, rollNo, role, spotAdded: true });
+      } else {
+        targetReg = null;
+      }
+    }
+
+    if (!targetReg) {
+      const isTeam = ev.participationType === 'Team';
+      targetReg = {
+        id: 'REG-SPOT-' + Date.now().toString().slice(-6),
+        eventId: ev.id,
+        eventName: ev.name,
+        category: ev.category,
+        type: isTeam ? 'Team' : 'Individual',
+        lotNumber,
+        departmentId: dept.id,
+        departmentName: dept.name,
+        date: new Date().toISOString().split('T')[0],
+        status: 'Registered',
+        spotRegistration: true,
+        ...(isTeam
+          ? {
+              teamName: `${dept.name.replace(/^Department of\s+/i, '')} (Spot)`,
+              members: role === 'Accompanist' ? [] : [{ name, rollNo, role, spotAdded: true }],
+              accompanists: role === 'Accompanist' ? [{ name, rollNo, instrument: 'Spot Entry', spotAdded: true }] : []
+            }
+          : {
+              participant: { name, rollNo, year: 'Spot', phone: '' }
+            }),
+        submissionStatus: (ev.docFormatRequired && ev.docFormatRequired !== 'None') ? 'Pending' : 'Not Required'
+      };
+    } else if (!targetReg.lotNumber && lotNumber) {
+      targetReg.lotNumber = lotNumber;
+    }
+
+    await IndepDataEngine.upsertItem('REGISTRATIONS', targetReg);
+    IndepDataEngine.logActivity(
+      `Operator ${user.name} spot-added ${name} (${rollNo}) for ${dept.name} in ${ev.name} (Lot ${lotNumber})`,
+      'registration',
+      user.name,
+      'operator'
+    );
+
+    if (markPresent) {
+      const memberRoleLabel = role === 'Accompanist' ? 'Accompanist (Spot Entry)' : role;
+      window.markParticipantStatus(targetReg.id, ev.id, rollNo, name, memberRoleLabel, 'Present');
+    } else {
+      renderCheckinRoster();
+      renderOperatorDashboard();
+      renderAttendanceHistory();
+    }
+
+    close();
+    IndepUI.toast(`${name} (${rollNo}) added to ${ev.name} (Lot ${lotNumber})!`, 'success', 'Spot Participant Added');
+  };
+};
+
 window.openOperatorRemarkModal = function(regId, rollNo, participantName, memberRole) {
-  const user = IndepDataEngine.getCurrentUser();
+  const user = IndepDataEngine.getCurrentUser() || { name: 'Operator', username: 'operator' };
   const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const reg = regs.find(r => r.id === regId);
   if (!reg) return;
