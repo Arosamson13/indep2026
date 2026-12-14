@@ -921,7 +921,10 @@ function renderMyRegistrations() {
   tbody.innerHTML = myRegs.map(r => {
     const ev = events.find(e => e.id === r.eventId || e.name === r.eventName);
     const dlPassed = isEventRegDeadlinePassed(ev);
-    const statusLabel = dlPassed ? 'Locked (Deadline Passed)' : (r.status === 'Pending' ? 'Registered' : (r.status || 'Registered'));
+    const stageDisabled = !isEventCategoryRegEnabled(ev || { category: r.category }, sysSettings);
+    const isLocked = dlPassed || stageDisabled;
+    const lockTitle = stageDisabled ? `${r.category || 'Stage'} Registration Disabled by Admin` : (dlPassed ? 'Deadline Passed' : '');
+    const statusLabel = stageDisabled ? 'Locked (Disabled)' : (dlPassed ? 'Locked (Deadline Passed)' : (r.status === 'Pending' ? 'Registered' : (r.status || 'Registered')));
     return `
     <tr>
       <td><span style="font-family: monospace; font-weight: 700; color: #1A64F0;">${r.id}</span></td>
@@ -934,15 +937,15 @@ function renderMyRegistrations() {
       </td>
       <td>${r.date}</td>
       <td>
-        <span class="status-pill ${dlPassed ? 'pending' : 'approved'}">
+        <span class="status-pill ${isLocked ? 'pending' : 'approved'}">
           ${statusLabel}
         </span>
       </td>
       <td>
         <div class="action-icons-row">
           <button type="button" class="btn-icon view" onclick="viewRegTicket('${r.id}')" title="View Official Registration Slip" aria-label="View Slip">${IndepIcons.view}</button>
-          <button type="button" class="btn-icon edit" ${dlPassed ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''} onclick="editDeptRegistration('${r.id}')" title="${dlPassed ? 'Deadline Passed' : 'Edit Registration'}" aria-label="Edit">${IndepIcons.edit}</button>
-          <button type="button" class="btn-icon delete" ${dlPassed ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''} onclick="deleteDeptRegistration('${r.id}')" title="${dlPassed ? 'Deadline Passed' : 'Delete Registration'}" aria-label="Delete">${IndepIcons.delete}</button>
+          <button type="button" class="btn-icon edit" ${isLocked ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''} onclick="editDeptRegistration('${r.id}')" title="${isLocked ? lockTitle : 'Edit Registration'}" aria-label="Edit">${IndepIcons.edit}</button>
+          <button type="button" class="btn-icon delete" ${isLocked ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''} onclick="deleteDeptRegistration('${r.id}')" title="${isLocked ? lockTitle : 'Delete Registration'}" aria-label="Delete">${IndepIcons.delete}</button>
         </div>
       </td>
     </tr>
@@ -961,6 +964,9 @@ window.editDeptRegistration = function(regId) {
   const r = regs.find(item => item.id === regId);
   if (!r) return;
   const ev = events.find(e => e.id === r.eventId || e.name === r.eventName);
+  if (!isEventCategoryRegEnabled(ev || { category: r.category }, sysSettings)) {
+    return IndepUI.toast(`${r.category || 'Stage'} registration is currently disabled by Admin. You can only view your registration.`, 'error', 'Editing Locked');
+  }
   if (isEventRegDeadlinePassed(ev)) {
     return IndepUI.toast(`Registration deadline for ${r.eventName} has passed. Editing is locked.`, 'error');
   }
@@ -1207,6 +1213,9 @@ window.deleteDeptRegistration = async function(regId) {
   const r = regs.find(item => item.id === regId);
   if (!r) return;
   const ev = events.find(e => e.id === r.eventId || e.name === r.eventName);
+  if (!isEventCategoryRegEnabled(ev || { category: r.category }, sysSettings)) {
+    return IndepUI.toast(`${r.category || 'Stage'} registration is currently disabled by Admin. Deletion is locked.`, 'error', 'Deletion Locked');
+  }
   if (isEventRegDeadlinePassed(ev)) {
     return IndepUI.toast(`Registration deadline for ${r.eventName} has passed. Deletion is locked.`, 'error');
   }
