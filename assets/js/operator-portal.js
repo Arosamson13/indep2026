@@ -143,10 +143,11 @@ function renderOperatorDashboard() {
   const roster = flattenCheckinRoster(regs);
   const attendance = IndepDataEngine.get('ATTENDANCE') || [];
   const myAttendance = attendance.filter(a => assignedEvs.length === 0 || assignedEvs.includes(a.eventId));
+  const presentCount = myAttendance.filter(a => !a.status || a.status === 'Present').length;
 
   document.getElementById('opStatEvents').innerText = myEvents.length;
   document.getElementById('opStatRoster').innerText = roster.length;
-  document.getElementById('opStatCheckedIn').innerText = myAttendance.length;
+  document.getElementById('opStatCheckedIn').innerText = presentCount;
   document.getElementById('opStatPending').innerText = Math.max(0, roster.length - myAttendance.length);
 
   const evBox = document.getElementById('opAssignedEventsBox');
@@ -219,6 +220,10 @@ function renderCheckinRoster() {
       a.participantName === item.participantName
     );
 
+    const checkedStatus = checked ? (checked.status || 'Present') : '';
+    const isPresent = checkedStatus === 'Present';
+    const isAbsent = checkedStatus === 'Absent';
+
     return `
       <tr>
         <td>
@@ -244,17 +249,23 @@ function renderCheckinRoster() {
           <small style="color:#64748B;">${item.departmentName}</small>
         </td>
         <td>
-          ${checked
-            ? `<span class="status-pill approved">✔ Checked In (${checked.checkedInAt})</span>`
-            : `<span class="status-pill pending">Not Checked In</span>`
+          ${isPresent
+            ? `<span class="status-pill approved">✔ Present (${checked.checkedInAt})</span>`
+            : (isAbsent
+              ? `<span class="status-pill rejected">✕ Absent (${checked.checkedInAt})</span>`
+              : `<span class="status-pill pending">Not Checked In</span>`)
           }
         </td>
         <td>
           <div class="action-icons-row">
             <button class="btn-icon view" onclick="verifyParticipantDetails('${item.registrationId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}')" title="Verify College ID Card" aria-label="Verify ID">${IndepIcons.view}</button>
-            ${checked
-              ? `<button class="btn-icon warn" onclick="toggleParticipantAttendance('${item.registrationId}', '${item.eventId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}', '${item.memberRole.replace(/'/g, "\\'")}')" title="Present — Click to Undo" aria-label="Undo Attendance">${IndepIcons.undo}</button>`
-              : `<button class="btn-icon approve" onclick="toggleParticipantAttendance('${item.registrationId}', '${item.eventId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}', '${item.memberRole.replace(/'/g, "\\'")}')" title="Mark Present" aria-label="Mark Present">${IndepIcons.approve}</button>`
+            ${isPresent
+              ? `<button class="btn-icon warn" onclick="markParticipantStatus('${item.registrationId}', '${item.eventId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}', '${item.memberRole.replace(/'/g, "\\'")}', 'Present')" title="Present — Click to Undo" aria-label="Undo Present">${IndepIcons.undo}</button>`
+              : `<button class="btn-icon approve" onclick="markParticipantStatus('${item.registrationId}', '${item.eventId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}', '${item.memberRole.replace(/'/g, "\\'")}', 'Present')" title="Mark Present" aria-label="Mark Present">${IndepIcons.approve}</button>`
+            }
+            ${isAbsent
+              ? `<button class="btn-icon warn" onclick="markParticipantStatus('${item.registrationId}', '${item.eventId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}', '${item.memberRole.replace(/'/g, "\\'")}', 'Absent')" title="Absent — Click to Undo" aria-label="Undo Absent">${IndepIcons.undo}</button>`
+              : `<button class="btn-icon reject" onclick="markParticipantStatus('${item.registrationId}', '${item.eventId}', '${item.rollNo}', '${item.participantName.replace(/'/g, "\\'")}', '${item.memberRole.replace(/'/g, "\\'")}', 'Absent')" title="Mark Absent" aria-label="Mark Absent">${IndepIcons.reject}</button>`
             }
           </div>
         </td>
@@ -263,7 +274,7 @@ function renderCheckinRoster() {
   }).join('');
 }
 
-window.toggleParticipantAttendance = function(regId, eventId, rollNo, participantName, memberRole) {
+window.markParticipantStatus = function(regId, eventId, rollNo, participantName, memberRole, targetStatus = 'Present') {
   const user = IndepDataEngine.getCurrentUser();
   let attendance = IndepDataEngine.get('ATTENDANCE') || [];
 
@@ -274,51 +285,56 @@ window.toggleParticipantAttendance = function(regId, eventId, rollNo, participan
     a.participantName === participantName
   );
 
-  // If already marked Present -> UNDO on click
-  if (existingIdx !== -1) {
-    const removed = attendance[existingIdx];
-    attendance.splice(existingIdx, 1);
-    IndepDataEngine.set('ATTENDANCE', attendance);
-    IndepDataEngine.logActivity(
-      `Undid attendance for ${participantName} (${rollNo}) in ${removed.eventName}`,
-      'attendance',
-      user.name,
-      'operator'
-    );
-    renderCheckinRoster();
-    renderOperatorDashboard();
-    renderAttendanceHistory();
-    return IndepUI.toast(
-      `Attendance undone for ${participantName} (${rollNo}). You can mark them again anytime.`,
-      'warning',
-      'Check-In Undone'
-    );
-  }
-
-  // Otherwise -> Mark Present
   const regs = IndepDataEngine.get('REGISTRATIONS') || [];
   const reg = regs.find(r => r.id === regId);
   const now = new Date();
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' • ' + now.toISOString().split('T')[0];
 
-  const record = {
-    id: 'att_' + Date.now(),
-    registrationId: regId,
-    eventId,
-    eventName: reg ? reg.eventName : 'Event',
-    departmentName: reg ? reg.departmentName : 'Department',
-    participantName,
-    rollNo: rollNo.toUpperCase(),
-    memberRole,
-    checkedInAt: timeStr,
-    operatorUsername: user.username,
-    operatorName: user.name
-  };
+  if (existingIdx !== -1) {
+    const cur = attendance[existingIdx];
+    const curStatus = cur.status || 'Present';
+    if (curStatus === targetStatus) {
+      attendance.splice(existingIdx, 1);
+      IndepDataEngine.set('ATTENDANCE', attendance);
+      IndepDataEngine.logActivity(
+        `Undid ${targetStatus} for ${participantName} (${rollNo}) in ${cur.eventName}`,
+        'attendance',
+        user.name,
+        'operator'
+      );
+      renderCheckinRoster();
+      renderOperatorDashboard();
+      renderAttendanceHistory();
+      return IndepUI.toast(
+        `${targetStatus} undone for ${participantName} (${rollNo}).`,
+        'warning',
+        'Attendance Undone'
+      );
+    }
+    cur.status = targetStatus;
+    cur.checkedInAt = timeStr;
+    cur.operatorUsername = user.username;
+    cur.operatorName = user.name;
+  } else {
+    attendance.unshift({
+      id: 'att_' + Date.now(),
+      registrationId: regId,
+      eventId,
+      eventName: reg ? reg.eventName : 'Event',
+      departmentName: reg ? reg.departmentName : 'Department',
+      participantName,
+      rollNo: rollNo.toUpperCase(),
+      memberRole,
+      status: targetStatus,
+      checkedInAt: timeStr,
+      operatorUsername: user.username,
+      operatorName: user.name
+    });
+  }
 
-  attendance.unshift(record);
   IndepDataEngine.set('ATTENDANCE', attendance);
   IndepDataEngine.logActivity(
-    `Verified ID & checked in ${participantName} (${rollNo}, ${memberRole}) for ${record.eventName}`,
+    `Marked ${participantName} (${rollNo}, ${memberRole}) as ${targetStatus.toUpperCase()} for ${reg ? reg.eventName : 'Event'}`,
     'attendance',
     user.name,
     'operator'
@@ -327,7 +343,11 @@ window.toggleParticipantAttendance = function(regId, eventId, rollNo, participan
   renderCheckinRoster();
   renderOperatorDashboard();
   renderAttendanceHistory();
-  IndepUI.toast(`${participantName} (${rollNo}) marked PRESENT! Click again to undo if needed.`, 'success', 'Check-In Recorded');
+  IndepUI.toast(`${participantName} (${rollNo}) marked ${targetStatus.toUpperCase()}!`, targetStatus === 'Present' ? 'success' : 'warning', targetStatus === 'Present' ? 'Check-In Recorded' : 'Marked Absent');
+};
+
+window.toggleParticipantAttendance = function(regId, eventId, rollNo, participantName, memberRole) {
+  return window.markParticipantStatus(regId, eventId, rollNo, participantName, memberRole, 'Present');
 };
 
 window.openOperatorRemarkModal = function(regId, rollNo, participantName, memberRole) {
@@ -356,6 +376,7 @@ window.openOperatorRemarkModal = function(regId, rollNo, participantName, member
             <label class="form-label-bold">Remark Type *</label>
             <select id="opRemarkType" class="form-input-text" required>
               <option value="Name correction">Name correction</option>
+              <option value="Registration number correction">Registration number correction</option>
               <option value="Participant change">Participant change</option>
             </select>
           </div>
@@ -363,6 +384,12 @@ window.openOperatorRemarkModal = function(regId, rollNo, participantName, member
             <div class="form-group-block" style="margin-bottom:12px;">
               <label class="form-label-bold">Corrected Name *</label>
               <input type="text" id="opRemarkCorrectedName" class="form-input-text" value="${escHtml(participantName)}" required>
+            </div>
+          </div>
+          <div id="opRegNoCorrectionFields" style="display:none;">
+            <div class="form-group-block" style="margin-bottom:12px;">
+              <label class="form-label-bold">Corrected Register / Roll No *</label>
+              <input type="text" id="opRemarkCorrectedRoll" class="form-input-text" value="${escHtml(rollNo)}" style="text-transform:uppercase;" oninput="this.value=this.value.toUpperCase()">
             </div>
           </div>
           <div id="opParticipantChangeFields" style="display:none;">
@@ -391,16 +418,23 @@ window.openOperatorRemarkModal = function(regId, rollNo, participantName, member
 
   const typeSel = modal.querySelector('#opRemarkType');
   const ncBox = modal.querySelector('#opNameCorrectionFields');
+  const rcBox = modal.querySelector('#opRegNoCorrectionFields');
   const pcBox = modal.querySelector('#opParticipantChangeFields');
   const ncName = modal.querySelector('#opRemarkCorrectedName');
+  const rcRoll = modal.querySelector('#opRemarkCorrectedRoll');
   const pcName = modal.querySelector('#opRemarkNewName');
   const pcRoll = modal.querySelector('#opRemarkNewRoll');
 
   const syncMode = () => {
-    const isChange = typeSel.value === 'Participant change';
-    ncBox.style.display = isChange ? 'none' : 'block';
+    const mode = typeSel.value;
+    const isName = mode === 'Name correction';
+    const isRegNo = mode === 'Registration number correction';
+    const isChange = mode === 'Participant change';
+    ncBox.style.display = isName ? 'block' : 'none';
+    rcBox.style.display = isRegNo ? 'block' : 'none';
     pcBox.style.display = isChange ? 'block' : 'none';
-    ncName.required = !isChange;
+    ncName.required = isName;
+    rcRoll.required = isRegNo;
     pcName.required = isChange;
     pcRoll.required = isChange;
   };
@@ -415,8 +449,8 @@ window.openOperatorRemarkModal = function(regId, rollNo, participantName, member
     ev.preventDefault();
     const remarkType = typeSel.value;
     const note = modal.querySelector('#opRemarkNote').value.trim();
-    const newName = (remarkType === 'Participant change' ? pcName.value : ncName.value).trim();
-    const newRoll = (remarkType === 'Participant change' ? pcRoll.value : rollNo).trim().toUpperCase();
+    const newName = (remarkType === 'Participant change' ? pcName.value : (remarkType === 'Name correction' ? ncName.value : participantName)).trim();
+    const newRoll = (remarkType === 'Participant change' ? pcRoll.value : (remarkType === 'Registration number correction' ? rcRoll.value : rollNo)).trim().toUpperCase();
 
     if (!newName || !newRoll) {
       return IndepUI.toast('Please enter the required participant details.', 'warning');
@@ -566,7 +600,7 @@ function renderAttendanceHistory() {
         <div style="font-weight:600;">${a.operatorName}</div>
         <small style="color:#8E9BAE;">@${a.operatorUsername}</small>
       </td>
-      <td><span class="status-pill approved">Present</span></td>
+      <td><span class="status-pill ${(a.status || 'Present') === 'Absent' ? 'rejected' : 'approved'}">${a.status || 'Present'}</span></td>
     </tr>
   `).join('');
 }
@@ -666,7 +700,7 @@ window.exportOperatorRosterCSV = function() {
     lines.push([
       csvEsc(r.registrationId), csvEsc(r.eventName), csvEsc(r.lotNumber), csvEsc(r.departmentName),
       csvEsc(r.participantName), csvEsc(r.rollNo), csvEsc(r.memberRole),
-      csvEsc(r.checked ? 'Present' : 'Not Checked In'),
+      csvEsc(r.checked ? (r.checked.status || 'Present') : 'Not Checked In'),
       csvEsc(r.checked ? r.checked.checkedInAt : ''),
       csvEsc(rem)
     ].join(','));
@@ -692,7 +726,7 @@ window.exportOperatorRosterPDF = function() {
       <td><strong>${esc(r.eventName)}</strong></td>
       <td>${esc(r.departmentName)}</td>
       <td><strong>${esc(r.participantName)}</strong><br><small>${esc(r.rollNo)} • ${esc(r.memberRole)}</small></td>
-      <td>${r.checked ? `Present (${esc(r.checked.checkedInAt)})` : 'Not Checked In'}</td>
+      <td>${r.checked ? `${esc(r.checked.status || 'Present')} (${esc(r.checked.checkedInAt)})` : 'Not Checked In'}</td>
       <td>${esc(rem)}</td>
     </tr>`;
   }).join('');
