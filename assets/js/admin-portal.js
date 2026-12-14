@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function renderActiveModule(moduleId) {
-  if (['mod-dashboard', 'mod-submissions', 'mod-submission-summary', 'mod-attendance-summary', 'mod-logs', 'mod-registrations'].includes(moduleId) && !window._indepSyncingFromTab) {
+  if (['mod-dashboard', 'mod-submissions', 'mod-submission-summary', 'mod-attendance-summary', 'mod-reports', 'mod-logs', 'mod-registrations'].includes(moduleId) && !window._indepSyncingFromTab) {
     window._indepSyncingFromTab = true;
     IndepDataEngine.syncFromServer().finally(() => { window._indepSyncingFromTab = false; });
   }
@@ -3225,8 +3225,345 @@ window.deleteAlbum = async function(albumId) {
 // 8. REPORTS & ANALYTICS
 // -----------------------------------------------------------------------------
 function renderReportsModule() {
-  // Ready to export
+  const sel = document.getElementById('repEventSummarySelect');
+  if (!sel) return;
+
+  const events = (IndepDataEngine.get('EVENTS') || []).filter(e => (e.status || 'active') === 'active');
+  const attendance = IndepDataEngine.get('ATTENDANCE') || [];
+  const prevVal = sel.value;
+
+  sel.innerHTML = '<option value="">-- Select Event --</option>' + events.map(ev => {
+    const evAttCount = attendance.filter(a => a.eventId === ev.id || (!a.eventId && a.eventName === ev.name)).length;
+    const tag = evAttCount > 0 ? `✓ Attendance Marked (${evAttCount})` : 'Pending Attendance';
+    return `<option value="${ev.id}">${ev.name} — ${tag}</option>`;
+  }).join('');
+
+  if (prevVal && events.some(e => e.id === prevVal)) {
+    sel.value = prevVal;
+  } else {
+    const firstMarked = events.find(ev => attendance.some(a => a.eventId === ev.id || (!a.eventId && a.eventName === ev.name)));
+    if (firstMarked) sel.value = firstMarked.id;
+  }
+
+  renderEventWiseSummaryReport();
 }
+
+function buildEventWiseSummaryReportData(eventId) {
+  const events = IndepDataEngine.get('EVENTS') || [];
+  const ev = events.find(e => e.id === eventId);
+  if (!ev) return null;
+
+  const regs = IndepDataEngine.get('REGISTRATIONS') || [];
+  const attendance = IndepDataEngine.get('ATTENDANCE') || [];
+  const eventAtt = attendance.filter(a => a.eventId === ev.id || (!a.eventId && a.eventName === ev.name));
+  const hasAttendanceMarked = eventAtt.length > 0;
+
+  if (!hasAttendanceMarked) {
+    return {
+      event: ev,
+      hasAttendanceMarked: false,
+      dateTimeText: [ev.date, ev.time].filter(Boolean).join(' • ') || '—',
+      rows: [],
+      summary: { present: 0, absent: 0, total: 0 }
+    };
+  }
+
+  const parseLotNum = lot => {
+    const m = String(lot || '').match(/\d+/);
+    return m ? parseInt(m[0], 10) : 999999;
+  };
+
+  const rows = [];
+  regs.forEach(r => {
+    if (r.eventId !== ev.id && r.eventName !== ev.name) return;
+
+    const rawLot = r.lotNumber || (IndepDataEngine.getPresetLot ? IndepDataEngine.getPresetLot(r.departmentId, ev.id) : '') || '';
+    const lotStr = (rawLot && rawLot !== 'NP') ? String(rawLot) : '';
+
+    const members = [];
+    if (r.type === 'Individual' && r.participant) {
+      members.push({
+        name: r.participant.name || 'Participant',
+        rollNo: (r.participant.rollNo || r.participant.roll || 'N/A').toUpperCase(),
+        operatorRemark: r.participant.operatorRemark || null
+      });
+    } else {
+      const list = r.members || r.participants || [];
+      list.forEach(m => {
+        members.push({
+          name: m.name || 'Member',
+          rollNo: (m.rollNo || m.roll || 'N/A').toUpperCase(),
+          operatorRemark: m.operatorRemark || null
+        });
+      });
+    }
+    if (Array.isArray(r.accompanists)) {
+      r.accompanists.forEach(acc => {
+        members.push({
+          name: acc.name || 'Accompanist',
+          rollNo: (acc.rollNo || acc.roll || 'ACCOMP').toUpperCase(),
+          operatorRemark: acc.operatorRemark || null
+        });
+      });
+    }
+
+    members.forEach(m => {
+      const attRec = eventAtt.find(a =>
+        (!a.registrationId || a.registrationId === r.id) &&
+        String(a.rollNo || '').toUpperCase() === m.rollNo &&
+        (!a.participantName || a.participantName === m.name)
+      ) || eventAtt.find(a =>
+        (!a.registrationId || a.registrationId === r.id) &&
+        String(a.rollNo || '').toUpperCase() === m.rollNo
+      );
+
+      const status = attRec
+        ? (String(attRec.status || 'Present').toLowerCase() === 'absent' ? 'Absent' : 'Present')
+        : 'Absent';
+
+      let remark = '';
+      if (attRec && attRec.remarkType) {
+        remark = attRec.remarkNote ? `${attRec.remarkType} — ${attRec.remarkNote}` : attRec.remarkType;
+      } else if (m.operatorRemark && m.operatorRemark.type) {
+        remark = m.operatorRemark.note ? `${m.operatorRemark.type} — ${m.operatorRemark.note}` : m.operatorRemark.type;
+      }
+
+      rows.push({
+        lotNumber: lotStr,
+        lotSort: parseLotNum(lotStr),
+        participantName: m.name,
+        registerNumber: m.rollNo,
+        department: r.departmentName || '',
+        status,
+        remarks: remark
+      });
+    });
+  });
+
+  rows.sort((a, b) => {
+    if (a.lotSort !== b.lotSort) return a.lotSort - b.lotSort;
+    const deptCmp = a.department.localeCompare(b.department);
+    return deptCmp !== 0 ? deptCmp : a.participantName.localeCompare(b.participantName);
+  });
+
+  const present = rows.filter(r => r.status === 'Present').length;
+  const absent = rows.filter(r => r.status === 'Absent').length;
+
+  return {
+    event: ev,
+    hasAttendanceMarked: true,
+    dateTimeText: [ev.date, ev.time].filter(Boolean).join(' • ') || '—',
+    rows,
+    summary: { present, absent, total: rows.length }
+  };
+}
+
+window.renderEventWiseSummaryReport = function() {
+  const sel = document.getElementById('repEventSummarySelect');
+  const notice = document.getElementById('repEventSummaryNotice');
+  const wrap = document.getElementById('repEventSummaryPreviewWrap');
+  const meta = document.getElementById('repEventSummaryMeta');
+  const tbody = document.getElementById('repEventSummaryBody');
+  const totals = document.getElementById('repEventSummaryTotals');
+  const btns = ['btnExportEvSumExcel', 'btnExportEvSumCsv', 'btnExportEvSumPdf'].map(id => document.getElementById(id));
+
+  if (!sel || !notice || !wrap) return;
+
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const data = sel.value ? buildEventWiseSummaryReportData(sel.value) : null;
+
+  if (!data) {
+    notice.style.display = 'block';
+    notice.innerHTML = 'Select an event above to view or export its Event-Wise Summary Report.';
+    wrap.style.display = 'none';
+    btns.forEach(b => { if (b) b.disabled = true; });
+    return;
+  }
+
+  if (!data.hasAttendanceMarked) {
+    notice.style.display = 'block';
+    notice.innerHTML = `Attendance has not been marked for <strong>${esc(data.event.name)}</strong> yet. This report is only generated after attendance is marked.`;
+    wrap.style.display = 'none';
+    btns.forEach(b => { if (b) b.disabled = true; });
+    return;
+  }
+
+  notice.style.display = 'none';
+  wrap.style.display = 'block';
+  btns.forEach(b => { if (b) b.disabled = false; });
+
+  if (meta) {
+    meta.innerHTML = `
+      <div><strong>INDEP - 2026</strong> &nbsp;|&nbsp; <strong>Event:</strong> ${esc(data.event.name)}</div>
+      <div><strong>Date &amp; Time:</strong> ${esc(data.dateTimeText)}</div>
+    `;
+  }
+
+  if (tbody) {
+    tbody.innerHTML = data.rows.length === 0
+      ? `<tr><td colspan="6" style="text-align:center;padding:24px;color:#8E9BAE;">No registered participants found for this event.</td></tr>`
+      : data.rows.map(r => `
+          <tr>
+            <td><strong>${esc(r.lotNumber || '—')}</strong></td>
+            <td><strong>${esc(r.participantName)}</strong></td>
+            <td style="font-family:monospace;">${esc(r.registerNumber)}</td>
+            <td>${esc(r.department)}</td>
+            <td><span class="status-pill ${r.status === 'Present' ? 'approved' : 'rejected'}">${esc(r.status)}</span></td>
+            <td>${esc(r.remarks || '—')}</td>
+          </tr>
+        `).join('');
+  }
+
+  if (totals) {
+    totals.innerHTML = `
+      <table class="portal-data-table" style="margin:0;">
+        <thead><tr><th colspan="2" style="text-align:center;">Summary</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Present</strong></td><td style="text-align:right;font-weight:800;color:#059669;">${data.summary.present}</td></tr>
+          <tr><td><strong>Absent</strong></td><td style="text-align:right;font-weight:800;color:#DC2626;">${data.summary.absent}</td></tr>
+          <tr style="background:#F8FAFD;"><td><strong>Total</strong></td><td style="text-align:right;font-weight:800;color:#0A1C3E;">${data.summary.total}</td></tr>
+        </tbody>
+      </table>
+    `;
+  }
+};
+
+window.exportEventWiseSummaryReport = function(format) {
+  const sel = document.getElementById('repEventSummarySelect');
+  const eventId = sel ? sel.value : '';
+  if (!eventId) return IndepUI.toast('Please select an event first.', 'warning');
+
+  const data = buildEventWiseSummaryReportData(eventId);
+  if (!data) return IndepUI.toast('Selected event not found.', 'error');
+  if (!data.hasAttendanceMarked) {
+    return IndepUI.toast('Report can only be generated after attendance is marked for this event.', 'warning');
+  }
+
+  const safeSlug = data.event.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  if (format === 'excel') {
+    const rowsHtml = data.rows.map(r => `
+      <tr>
+        <td style="text-align:center;">${esc(r.lotNumber)}</td>
+        <td>${esc(r.participantName)}</td>
+        <td>${esc(r.registerNumber)}</td>
+        <td>${esc(r.department)}</td>
+        <td style="text-align:center;">${esc(r.status)}</td>
+        <td>${esc(r.remarks)}</td>
+      </tr>
+    `).join('');
+
+    const xlsHtml = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="UTF-8"><style>
+        table { border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+        th, td { border: 1px solid #000000; padding: 6px 10px; }
+        .title { font-size: 14pt; font-weight: bold; text-align: center; background: #E2ECF8; }
+        .meta { font-weight: bold; background: #F8FAFD; }
+        .hdr { font-weight: bold; background: #0A1C3E; color: #FFFFFF; text-align: center; }
+        .sumhdr { font-weight: bold; text-align: center; background: #E2ECF8; }
+      </style></head>
+      <body>
+        <table>
+          <tr><th colspan="6" class="title">INDEP - 2026</th></tr>
+          <tr>
+            <td colspan="3" class="meta">Event: ${esc(data.event.name)}</td>
+            <td class="meta"></td>
+            <td colspan="2" class="meta">Date &amp; Time: ${esc(data.dateTimeText)}</td>
+          </tr>
+          <tr>
+            <th class="hdr">Lot Number</th>
+            <th class="hdr">Participant Name</th>
+            <th class="hdr">Register Number</th>
+            <th class="hdr">Department</th>
+            <th class="hdr">Status</th>
+            <th class="hdr">Remarks</th>
+          </tr>
+          ${rowsHtml}
+          <tr><td colspan="6" style="border:none;"></td></tr>
+          <tr><td></td><td colspan="3" class="sumhdr">Summary</td><td colspan="2" style="border:none;"></td></tr>
+          <tr><td></td><td colspan="2">Present</td><td style="text-align:center;font-weight:bold;">${data.summary.present}</td><td colspan="2" style="border:none;"></td></tr>
+          <tr><td></td><td colspan="2">Absent</td><td style="text-align:center;font-weight:bold;">${data.summary.absent}</td><td colspan="2" style="border:none;"></td></tr>
+          <tr><td></td><td colspan="2"><strong>Total</strong></td><td style="text-align:center;font-weight:bold;">${data.summary.total}</td><td colspan="2" style="border:none;"></td></tr>
+        </table>
+      </body>
+      </html>
+    `;
+    downloadDataFile(xlsHtml, `indep2026-${safeSlug}-summary-report.xls`, 'application/vnd.ms-excel;charset=utf-8;');
+    IndepUI.toast('Event-Wise Summary Report exported as Excel!', 'success');
+    return;
+  }
+
+  if (format === 'csv') {
+    const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      [csvEsc('INDEP - 2026')].join(','),
+      [csvEsc(`Event: ${data.event.name}`), '', '', '', csvEsc(`Date & Time: ${data.dateTimeText}`)].join(','),
+      ['Lot Number', 'Participant Name', 'Register Number', 'Department', 'Status', 'Remarks'].map(csvEsc).join(',')
+    ];
+    data.rows.forEach(r => {
+      lines.push([r.lotNumber, r.participantName, r.registerNumber, r.department, r.status, r.remarks].map(csvEsc).join(','));
+    });
+    lines.push('');
+    lines.push(['', csvEsc('Summary')].join(','));
+    lines.push(['', csvEsc('Present'), '', data.summary.present].join(','));
+    lines.push(['', csvEsc('Absent'), '', data.summary.absent].join(','));
+    lines.push(['', csvEsc('Total'), '', data.summary.total].join(','));
+    downloadDataFile(lines.join('\n'), `indep2026-${safeSlug}-summary-report.csv`, 'text/csv;charset=utf-8;');
+    IndepUI.toast('Event-Wise Summary Report exported as CSV!', 'success');
+    return;
+  }
+
+  // Print / PDF
+  const w = window.open('', '_blank', 'width=960,height=720');
+  if (!w) return IndepUI.toast('Please allow pop-ups to print the PDF report.', 'warning');
+  const rowsHtml = data.rows.map(r => `
+    <tr>
+      <td style="text-align:center;">${esc(r.lotNumber || '—')}</td>
+      <td>${esc(r.participantName)}</td>
+      <td style="font-family:monospace;">${esc(r.registerNumber)}</td>
+      <td>${esc(r.department)}</td>
+      <td style="text-align:center;font-weight:700;color:${r.status === 'Present' ? '#059669' : '#DC2626'};">${esc(r.status)}</td>
+      <td>${esc(r.remarks || '—')}</td>
+    </tr>
+  `).join('');
+
+  w.document.write(`<!DOCTYPE html><html><head><title>INDEP - 2026 | ${esc(data.event.name)} Summary Report</title>
+    <style>
+      body { font-family: Arial, sans-serif; color: #0A1C3E; padding: 24px; }
+      h1 { text-align: center; margin: 0 0 6px; font-size: 20px; }
+      .meta { display: flex; justify-content: space-between; background: #F4F7FC; border: 1px solid #CBD5E1; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; font-weight: 700; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { border: 1px solid #CBD5E1; padding: 7px 9px; text-align: left; }
+      th { background: #0A1C3E; color: #FFF; }
+      .summary-table { width: 280px; margin-top: 18px; }
+      .summary-table th { background: #E2ECF8; color: #0A1C3E; text-align: center; }
+      .footer { margin-top: 24px; text-align: center; font-size: 11px; color: #64748B; }
+    </style>
+  </head><body>
+    <h1>INDEP - 2026</h1>
+    <div class="meta">
+      <div>Event: ${esc(data.event.name)}</div>
+      <div>Date &amp; Time: ${esc(data.dateTimeText)}</div>
+    </div>
+    <table>
+      <thead><tr><th>Lot Number</th><th>Participant Name</th><th>Register Number</th><th>Department</th><th>Status</th><th>Remarks</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <table class="summary-table">
+      <thead><tr><th colspan="2">Summary</th></tr></thead>
+      <tbody>
+        <tr><td>Present</td><td style="text-align:right;font-weight:700;">${data.summary.present}</td></tr>
+        <tr><td>Absent</td><td style="text-align:right;font-weight:700;">${data.summary.absent}</td></tr>
+        <tr><td><strong>Total</strong></td><td style="text-align:right;font-weight:700;">${data.summary.total}</td></tr>
+      </tbody>
+    </table>
+    <div class="footer">Developed by FrontierWox Tech Private Limited</div>
+    <script>window.onload = () => { window.print(); };</script>
+  </body></html>`);
+  w.document.close();
+};
 
 window.exportFestivalReport = function(format, reportType) {
   const regs = IndepDataEngine.get('REGISTRATIONS') || [];
